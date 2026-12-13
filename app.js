@@ -118,12 +118,19 @@
           <div class="progress"></div>
           <input type="range" min="0" max="${track.duration}" step="0.005" value="0" aria-label="${title} ${t('播放位置','playback position')}" style="width:${track.duration/span*100}%">
         </div>`;
+      const played = row.querySelector('.wave svg').cloneNode(true);
+      played.classList.add('passed');
+      row.querySelector('.wave svg').after(played);
       const button = row.querySelector('button');
       const slider = row.querySelector('input');
       const playLabel = t('播放','Play ') + title;
       button.setAttribute('aria-label',playLabel);
       const item = {
-        track, index, button, slider, playLabel, span, cursor:null,
+        track, index, button, slider, playLabel, span, cursor:null, played,
+        bounds:c.strokes.map(([begin,len],i)=>{
+          const start=begin/100+(i>=e.stroke-1?inserted:0);
+          return [start,start+len/100];
+        }),
         timer:row.querySelector('.timer'),head:row.querySelector('.progress'),
         start:focus ? Math.max(0, at - .36) : 0,
         end:focus ? Math.min(track.duration, at + dur + inserted + .36) : track.duration
@@ -150,10 +157,24 @@
 
   function drawHead(row,time) {
     row.timer.textContent = (time ?? row.track.duration).toFixed(3)+' s';
+    row.played.style.setProperty('--played', ((time ?? 0)/row.span*100)+'%');
     row.head.style.opacity = time === null ? '0' : '1';
     row.head.style.left = ((time ?? 0)/row.span*100)+'%';
     row.slider.value = time ?? row.start;
     row.slider.setAttribute('aria-valuetext',(time ?? row.start).toFixed(2)+' s');
+  }
+  function highlightStroke(index) {
+    const region=$('source-code');
+    const active=region.querySelector('.sounding');
+    const target=index>=0 && fileTab!==0 && $('code-box').open ? region.children[index+1] : null;
+    $('delta-code').classList.toggle('hearing',index===edit().stroke-1);
+    if(active===target)return;
+    if(active)active.classList.remove('sounding');
+    if(!target)return;
+    target.classList.add('sounding');
+    const {top,bottom}=target.getBoundingClientRect();
+    const view=region.getBoundingClientRect();
+    if(top<view.top||bottom>view.bottom)region.scrollTop+=top-view.top-38;
   }
   function studioActive(job) {
     return job && job.id !== 'quick' && job.id !== 'inspect';
@@ -171,6 +192,8 @@
     $('hero-status').textContent = quick ? (job.loading ? wait : t('短句 · ','Short clip · ')+names()[target]+(target===2?'  /  +30 Hz':'')) : '';
     $('state').textContent = studioActive(job) ? (job.loading ? wait : t('正在播放 · ','Playing · ')+names()[target]) : '';
     if (!quick) window.soundDrawing('before',null);
+    if(!inspect) $('inspect-head').style.display='none';
+    highlightStroke(-1);
     for (const row of rows) {
       const active = studioActive(job) && target === row.index;
       const mark = active ? (pair || job.loading ? 'stop':'pause'):'play';
@@ -185,7 +208,15 @@
   },(job,time) => {
     const item = job.playlist[job.part];
     if (job.id === 'quick') window.soundDrawing(item.index === 2 ? 'after' : 'before', time/item.track.duration);
-    if (studioActive(job)) drawHead(rows[item.index],time);
+    if (job.id==='inspect'){
+      $('inspect-head').style.display='block';
+      $('inspect-head').style.left=time/item.track.duration*100+'%';
+    }
+    if (studioActive(job)){
+      const row=rows[item.index];
+      drawHead(row,time);
+      highlightStroke(row.bounds.findIndex(([s,e])=>s<=time&&time<e));
+    }
   });
   function resetCursors(){
     rows.forEach(row => {row.cursor=null;drawHead(row,null);});
@@ -299,6 +330,9 @@
     selection=k;
     if (jump) focus=true;
     refresh();
+    const panel=$('tracks').closest('.studio');
+    panel.classList.remove('changed');
+    requestAnimationFrame(()=>panel.classList.add('changed'));
     syncLocation(jump);
     if(jump){
       $('listen').scrollIntoView({block:'start'});
@@ -363,9 +397,6 @@
       $('strokes').append(button);
     });
     renderStroke();
-    const changed=hero.edits[0].audio;
-    $('mini-input').innerHTML=waveform(hero.original,hero.original.duration,Math.max(...hero.original.peaks),null);
-    $('mini-output').innerHTML=waveform(changed,changed.duration,Math.max(...changed.peaks),[.82,1.02],'#206454');
   }
   $('inspect-play').onclick=()=>room.job?.id==='inspect'?room.stop():inspectPlay();
   function renderResults() {
@@ -401,11 +432,13 @@
     renderPresets();
     renderInspector();
     renderResults();
+    window.localizeStory();
+    window.installReplay(waveform);
     refresh();
   }
   $('language').onclick=()=>{english=!english;localize();syncLocation();};
   localize();
-  if(location.hash==='#listen'||location.hash==='#method'||location.hash==='#findings'){
+  if(['#model','#listen','#method','#findings'].includes(location.hash)){
     const target = $(location.hash.slice(1));
     document.fonts.ready.then(()=>target.scrollIntoView({behavior:'instant'}));
   }

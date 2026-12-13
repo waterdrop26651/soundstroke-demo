@@ -4,12 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>SoundStroke · 绘声 — 把声音写成可编辑的代码</title>
-  <meta name="description" content="听模型如何把一段录音写成声音笔画。挑一笔，改变音高、响度或停顿，对比原声、重建与修改后的声音。">
-  <meta name="theme-color" content="#faf9f5">
+  <meta name="description" content="SoundStroke 用 Qwen3-Omni 的音频编码器和 Qwen3-1.7B 把录音写成可编辑的声音笔画。逐段看模型输出，试听局部修改前后的变化。">
+  <meta name="theme-color" content="#10151d">
   <meta property="og:title" content="SoundStroke · 绘声">
   <meta property="og:description" content="把声音写成可编辑的代码。Listen to a recording, change a stroke, and hear the difference.">
   <meta property="og:type" content="website">
-  <meta property="og:image" content="https://waterdrop26651.github.io/soundstroke-demo/cover.png">
+  <meta property="og:image" content="https://waterdrop26651.github.io/soundstroke-demo/cover.png?v=2">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="SoundStroke · 绘声">
@@ -18,13 +18,15 @@
   <link rel="icon" type="image/svg+xml" href="./mark.svg">
   <link rel="preload" href="./fonts/instrument-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="./fonts/instrument-serif-latin-400-italic.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./style.css?v=2">
+  <link rel="stylesheet" href="./motion.css?v=2">
   <script defer src="./examples.js"></script>
-  <script defer src="./art.js"></script>
+  <script defer src="./art.js?v=2"></script>
+  <script defer src="./replay.js?v=2"></script>
   <script defer src="./player.js"></script>
-  <script defer src="./app.js"></script>
+  <script defer src="./app.js?v=2"></script>
 </head>
-<body>
+<body id="top">
 <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
   <symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M6 4.2c0-1 1.1-1.55 1.94-1.02l12.12 7.82c.75.48.75 1.52 0 2L7.94 20.82C7.1 21.35 6 20.8 6 19.8Z"/></symbol>
   <symbol id="pause" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="4"/></symbol>
@@ -40,12 +42,17 @@
 </svg>
 <a class="skip" href="#listen" data-en="Skip to demo">直接试听</a>
 
-<header id="top">
+<header id="mast">
+  <div class="reading-progress" aria-hidden="true"></div>
   <div class="wrap topbar">
-    <a class="wordmark" href="#top" aria-label="SoundStroke"><img src="./mark.svg" width="37" height="37" alt="">SoundStroke</a>
+    <a class="wordmark" href="#top" aria-label="SoundStroke"><svg width="37" height="37" aria-hidden="true" viewBox="0 0 48 48" fill="none" stroke-linecap="round" stroke-width="3.8">
+      <path stroke="currentColor" d="M2 25C8 25 8 13 12 13s1 23 6 23S21 5 26 5s-1 37 4 37 3-24 9-24c3 0 1 7 7 7"/>
+      <path stroke="#ff8052" d="M18 36C23 36 21 5 26 5s-1 37 4 37"/>
+    </svg>SoundStroke</a>
     <nav>
+      <a href="#model" data-en="Model">模型原理</a>
       <a href="#listen" data-en="Listen">互动试听</a>
-      <a href="#method" data-en="How it works">工作原理</a>
+      <a href="#method" data-en="Strokes">声音笔画</a>
       <a href="#findings" data-en="Results">实测结果</a>
     </nav>
     <div class="tools">
@@ -56,32 +63,115 @@
 </header>
 
 <main>
-  <section class="wrap hero" aria-labelledby="brand">
-    <div class="intro">
-      <div class="kicker"><i></i><span data-en="AUDIO AS CODE">绘声　/　AUDIO AS CODE</span></div>
-      <h1 id="brand" aria-label="SoundStroke">Sound<em>Stroke</em></h1>
-      <p class="lede" data-en="What if you could edit sound like code?">声音也可以像代码一样改。</p>
-      <p class="excerpt" data-en="An audio language model writes a recording as a series of sound strokes. Change a number and listen to what happens.">让模型听一段录音，把声音写成一笔一笔的代码。<br>改一个数字，再听一遍。</p>
-      <div class="hero-actions">
-        <button type="button" class="pill hot" id="quick"><svg class="icon" aria-hidden="true"><use href="#play"/></svg><span data-en="Hear before &amp; after">听改前和改后</span></button>
-        <a class="jump" href="#listen"><span data-en="Explore edits">动手试一笔</span><svg class="icon" aria-hidden="true"><use href="#down"/></svg></a>
+  <section class="hero" aria-labelledby="brand">
+    <div class="wrap hero-core">
+      <div class="intro">
+        <div class="kicker"><i></i><span data-en="AUDIO LANGUAGE MODEL">绘声　/　AUDIO LANGUAGE MODEL</span></div>
+        <h1 id="brand" aria-label="SoundStroke">Sound<em>Stroke</em></h1>
+        <p class="lede" data-en="An audio language model that writes sound as code.">让音频语言模型听音写码。</p>
+        <p class="excerpt" data-en="We connect the audio encoder from &lt;strong&gt;Qwen3-Omni&lt;/strong&gt; to &lt;strong&gt;Qwen3-1.7B&lt;/strong&gt;. The model writes pitch, level and timing as sound strokes you can edit one at a time.">我们把 <strong>Qwen3-Omni</strong> 的音频编码器接到 <strong>Qwen3-1.7B</strong> 上。模型听一段录音，把音高、响度和时长写成可以逐笔修改的代码。</p>
+        <div class="hero-actions">
+          <button type="button" class="pill hot" id="quick"><svg class="icon" aria-hidden="true"><use href="#play"/></svg><span data-en="Hear before &amp; after">听改前和改后</span></button>
+          <a class="jump" href="#listen"><span data-en="Explore edits">动手试一笔</span><svg class="icon" aria-hidden="true"><use href="#down"/></svg></a>
+        </div>
+        <div id="hero-status" class="hero-status" aria-live="polite"></div>
       </div>
-      <div id="hero-status" class="hero-status" aria-live="polite"></div>
+      <div class="art" role="group" aria-label="The university.">
+        <div class="art-heading">
+          <span class="art-quote" lang="en">“The university.”</span>
+          <span class="art-duration" id="hero-timing"></span>
+          <button class="motion-toggle" id="story-play" type="button"><svg class="icon" aria-hidden="true"><use href="#pause"/></svg></button>
+        </div>
+        <div class="art-stage">
+          <canvas id="ribbon" aria-hidden="true"></canvas>
+          <div id="wave-label" class="mono" aria-hidden="true"></div>
+        </div>
+        <div class="story-caption"><span id="story-label"></span><span class="story-detail" id="story-detail"></span></div>
+        <div id="take-progress" hidden>
+          <span><i></i><span data-en="Before">模型重建</span></span>
+          <span><i></i><span data-en="After">编辑后</span></span>
+        </div>
+        <div id="scene-steps">
+          <button type="button" data-scene="0"><i></i><span data-en="Listen">听录音</span></button>
+          <button type="button" data-scene="1"><i></i><span data-en="Write">写代码</span></button>
+          <button type="button" data-scene="2"><i></i><span data-en="Edit">改一笔</span></button>
+          <button type="button" data-scene="3"><i></i><span data-en="Render">合成声音</span></button>
+        </div>
+      </div>
     </div>
-    <figure class="art" aria-hidden="true">
-      <canvas id="ribbon"></canvas>
-      <div class="r-caption"><span class="index">03</span> <span>pitch</span><b id="art-n">116</b><svg class="icon"><use href="#right"/></svg><b class="orange">146 Hz</b></div>
-      <div class="r-time">0.82 — 1.02 s</div>
-    </figure>
+    <a class="scrolldown" href="#model"><span data-en="How it works">模型原理</span><svg class="icon" aria-hidden="true"><use href="#down"/></svg></a>
+  </section>
+
+  <section class="wrap chapter model" id="model" aria-labelledby="model-title">
+    <div class="sec-line"><span class="number">01</span><span class="tag">THE MODEL</span><span class="rule"></span></div>
+    <div class="model-grid">
+      <div class="model-copy">
+        <h2 id="model-title" data-en="What does the model write?">模型听到了什么？</h2>
+        <p class="hint" data-en="A transcript of this recording gives us two words. SoundStroke writes 11 strokes that describe when and how the voice changes. We can play that code back.">同一句 “The university.”，转写只有两个词。SoundStroke 写下 11 笔声音，记录声音从何时开始、持续多久、如何起伏。这份代码还能重新合成声音。</p>
+        <ol class="route">
+          <li>
+            <div class="route-icon" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M4 14v4m4-9v14m4-10v6m4-15v24m4-18v12m4-10v8m4-6v4"/></svg></div>
+            <h3><span data-en="Listen">听录音</span><span class="component">AuT → MLP</span></h3>
+            <p data-en="The AuT audio encoder from Qwen3-Omni processes one second at a time. A two-layer projection maps its features into the language model’s input space.">Qwen3-Omni 的音频编码器每次处理一秒录音。两层投影网络把声音特征送进语言模型。</p>
+          </li>
+          <li>
+            <div class="route-icon" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="m10 9-7 7 7 7m12-14 7 7-7 7M19 5l-6 22"/></svg></div>
+            <h3><span data-en="Write strokes">写声音笔画</span><span class="component">Qwen3-1.7B</span></h3>
+            <p data-en="We train Qwen3-1.7B to write timing, pitch, level and spectral shape using its existing text vocabulary. A parser expands this compact output into editable XML.">语言模型用原有的文本词表写出时间、音高、响度和频谱形状。解析器把这些数字展开成可编辑的 XML。</p>
+          </li>
+          <li>
+            <div class="route-icon" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M3 13h5l7-6v18l-7-6H3zm17-2q5 5 0 10m4-14q9 9 0 18"/></svg></div>
+            <h3><span data-en="Render audio">合成声音</span><span class="component">Flow Matching → Vocos</span></h3>
+            <p data-en="A frozen 172M-parameter Flow Matching model fills in spectral detail. Vocos turns the result into a 24 kHz waveform. The same renderer plays both versions.">1.72 亿参数的 Flow Matching 模型补足频谱细节，Vocos 合成 24 kHz 波形。改前和改后共用同一套冻结的音频渲染器。</p>
+          </li>
+        </ol>
+      </div>
+      <div class="replay">
+        <div class="replay-top">
+          <div class="replay-title"><span data-en="Replay model output">按秒回放模型输出</span><small data-en="Offline replay">离线示例</small></div>
+          <button type="button" class="motion-toggle" id="trace-play"><svg class="icon" aria-hidden="true"><use href="#pause"/></svg></button>
+        </div>
+        <div class="tape">
+          <div class="tape-title"><span data-en="Input recording">输入录音</span><span class="mono" id="input-time"></span></div>
+          <div id="trace-wave" class="trace-wave"><div id="trace-window"></div><i class="trace-marker"></i></div>
+        </div>
+        <div class="tape-code">
+          <div class="tape-title"><span data-en="Qwen3-1.7B · Raw output">Qwen3-1.7B · 模型原文</span><span id="block-num" class="mono"></span></div>
+          <div id="trace-rows" aria-hidden="true"><div id="trace-text"></div></div>
+          <div id="decoded-line"><span id="decoded-index"></span><span id="decoded-values"></span></div>
+        </div>
+        <div class="tape-output">
+          <div class="tape-title"><span data-en="Reconstruction">模型重建</span><span class="mono" id="trace-count"></span></div>
+          <div class="trace-wave" id="render-wave"><i class="trace-marker"></i></div>
+        </div>
+        <div class="trace-controls">
+          <input type="range" id="trace-seek" min="0" max="1000" step="1" value="0">
+          <div class="trace-buttons">
+            <button data-block="0" type="button">0 – 1 s</button>
+            <button data-block="1" type="button">1 – 2 s</button>
+            <button data-block="2" type="button">2 – 2.175 s</button>
+          </div>
+        </div>
+        <div class="trace-foot">
+          <span id="trace-note"></span>
+          <a href="#method" class="text-action"><span data-en="Inspect strokes">逐笔看</span><svg class="icon" aria-hidden="true"><use href="#down"/></svg></a>
+        </div>
+      </div>
+    </div>
+    <details class="about model-more">
+      <summary><span data-en="Where do the training targets come from?">模型从哪里学到声音代码？</span><svg class="icon" aria-hidden="true"><use href="#chevron"/></svg></summary>
+      <div><p data-en="Fourier and cepstral analysis split each recording into strokes where its spectrum changes sharply. This produces reference code without transcripts or a learned encoder. We train the renderer separately on that code, freeze it, and train the audio language model to predict the code from recordings.">我们用傅里叶变换和倒谱分析处理单轨录音，在频谱变化明显的地方分笔，算出参考代码。这个过程无需转写，也没有学习参数。音频渲染器先在参考代码上单独训练并冻结。听音写码模型再学习从录音预测参考代码。</p>
+      <p data-en="The first block includes acoustic statistics for the entire recording. These examples are offline. The replay shows output order, not inference speed.">第一块的全局底盘包含整段录音的声学统计量。这里展示的是离线样例，回放速度仅用于演示写码顺序。</p></div>
+    </details>
   </section>
 
   <section class="wrap chapter listen" id="listen" aria-labelledby="listen-title">
-    <div class="sec-line"><span class="number">01</span><span class="tag">PLAYGROUND</span><span class="rule"></span></div>
+    <div class="sec-line"><span class="number">02</span><span class="tag">PLAYGROUND</span><span class="rule"></span></div>
     <div class="section-title">
       <h2 id="listen-title" data-en="One change. Two takes.">只改一笔，听听差别。</h2>
       <button class="text-action" type="button" id="share"><svg class="icon" aria-hidden="true"><use href="#link"/></svg><span data-en="Copy this example">复制样例链接</span></button>
     </div>
-    <p class="hint" data-en="Choose a recording and a request. Compare the model’s reconstruction with the edited take. All audio was rendered in advance.">选一条录音和一句指令，对比模型重建和编辑后的声音。所有试听均为预先渲染的真实样例。</p>
+    <p class="hint" data-en="Choose a recording and a request. An independent text model, &lt;strong&gt;Qwen3-4B-Instruct-2507&lt;/strong&gt;, reads the request. A program finds the matching stroke and edits its code. All audio is pre-rendered.">选一条录音和一句指令。独立的文本模型 <strong>Qwen3-4B-Instruct-2507</strong> 只读指令，程序再按条件找到对应的笔画、修改代码。试听音频均已预先渲染。</p>
     <noscript>请启用 JavaScript 进入试听。 Enable JavaScript to listen.</noscript>
 
     <div class="studio">
@@ -116,7 +206,7 @@
           </div>
           <div id="presets" role="group" aria-label="Editing presets"></div>
           <p id="prompt"></p>
-          <div class="changes">
+          <div class="changes" id="delta-code">
             <div id="oldcode"></div>
             <div id="newcode"></div>
           </div>
@@ -150,34 +240,27 @@
     <p class="sample-note"><span id="sample-id"></span><span id="state" role="status" aria-live="polite"></span></p>
   </section>
   <section class="wrap chapter method" id="method" aria-labelledby="method-title">
-    <div class="sec-line"><span class="number">02</span><span class="tag">HOW IT WORKS</span><span class="rule"></span></div>
+    <div class="sec-line"><span class="number">03</span><span class="tag">SOUND STROKES</span><span class="rule"></span></div>
     <div class="method-layout">
       <div class="method-copy">
         <h2 id="method-title" data-en="Two words, 11 strokes.">两个词，11 笔声音。</h2>
-        <p data-en="A transcript tells you what was said. In “The university”, the model writes 11 short segments that also describe how it sounded. A stroke can be much shorter than a word.">转写告诉你说了什么。同一句 “The university.”，模型把它写成了 11 笔，记下每段声音的起点、时长、音高和响度。一笔可以比一个词短得多。</p>
+        <p data-en="One stroke covers a short span of sound. Even within a single word, a vowel can give way to an unvoiced consonant. The model can describe the change with separate strokes.">每一笔记录一小段连续的声音。一个词里，有音高的元音和听不出稳定音高的辅音可以分别写成几笔。</p>
         <p data-en="Select a stroke to hear it in context. The third stroke starts at 0.82 s and lasts 0.20 s. Its pitch field starts with 116, the mean pitch in hertz.">选中任意一笔，听听它在句子里的位置。第 3 笔从 0.82 秒开始，持续 0.20 秒。音高一栏的第一个数 116 表示平均音高，单位是赫兹。</p>
       </div>
       <div class="inspector">
         <div class="ink-head"><strong lang="en">“The university.”</strong><button id="inspect-play" class="round" type="button"><svg class="icon" aria-hidden="true"><use href="#play"/></svg></button></div>
-        <div id="original-strip" aria-hidden="true"></div>
+        <div class="inspect-audio"><div id="original-strip" aria-hidden="true"></div><i id="inspect-head"></i></div>
         <div id="strokes" role="group" aria-label="11 strokes"></div>
         <div id="inspect-line"><span id="stroke-num"></span><span class="mono" id="stroke-t"></span></div>
         <div id="fields"></div>
         <p id="pitch-note"></p>
       </div>
     </div>
-    <div class="explain">
-      <div><div class="mini" id="mini-input"></div><h3 data-en="Listen">从录音到参考代码</h3>
-        <p data-en="A signal processing algorithm splits a recording wherever its spectrum changes sharply. It computes reference strokes without transcripts or learned parameters.">我们用傅里叶变换和倒谱分析处理录音，在频谱变化明显的地方分笔。这样就能算出训练用的参考代码，无需转写或人工标注。</p></div>
-      <div><div class="mini mono" id="mini-write">&lt;stroke <span>at="82"</span> dur="20"<br>　pitch="<b>116</b>,38,6" …/&gt;</div><h3 data-en="Write">让模型听音写码</h3>
-        <p data-en="The audio language model learns to predict these strokes with its existing text vocabulary. An independent text model translates a request into an operation and a rule for selecting a stroke.">音频语言模型学习用原有文本词表写出声音笔画。要编辑时，另一个文本模型把请求译成操作和选择条件，由程序定位并修改对应的笔画。</p></div>
-      <div><div class="mini" id="mini-output"></div><h3 data-en="Render and measure">合成声音，再做比较</h3>
-        <p data-en="The audio renderer is trained on reference code, then frozen. It turns both versions of the predicted code into waveforms so we can listen and measure the change.">音频渲染器在参考代码上单独训练好，随后冻结。我们用它分别合成修改前后的声音，对比两段波形，量出实际变化。</p></div>
-    </div>
+    <div class="stroke-legend" data-en="In the parsed code, at and dur give the onset and duration in 10 ms ticks. The first numbers in pitch and vol give mean pitch in hertz and level in decibels.">解析后的代码里，at 表示起点，dur 表示时长，单位都是 10 毫秒。pitch 和 vol 的第一个数分别表示平均音高（赫兹）和电平（分贝）。</div>
   </section>
 
   <section class="wrap chapter results" id="findings" aria-labelledby="result-title">
-    <div class="sec-line"><span class="number">03</span><span class="tag">MEASUREMENTS</span><span class="rule"></span></div>
+    <div class="sec-line"><span class="number">04</span><span class="tag">MEASUREMENTS</span><span class="rule"></span></div>
     <h2 id="result-title" data-en="What actually changed?">改了代码，声音变了多少？</h2>
     <p class="hint" data-en="Each column is one recording. Select any measured value to hear that edit. The results below describe these two clips only.">两条录音各做六项编辑。点任意一个实测值，就能回到那一项试听。下表只反映这两条样例。</p>
     <div class="results-grid">
@@ -187,12 +270,12 @@
           <tbody id="observations"></tbody>
         </table>
       </div>
-      <aside>
+      <div class="measurement-note" role="note" aria-labelledby="miss-title">
         <span class="mono" data-en="AN EXCEPTION  /  02">长句　/　02</span>
-        <h3 data-en="A pause we couldn't measure">有一次，没测到停顿增加。</h3>
+        <h3 id="miss-title" data-en="A pause we couldn't measure">有一次，没测到停顿增加。</h3>
         <p data-en="The code moved the loudest eligible stroke and everything after it back by 250 ms. Our detector found no extra quiet time there. Listen to the gap and decide what you hear.">代码把符合条件的最响一笔和之后的笔画都推迟了 250 毫秒。检测器却没有在这里测到更长的安静间隔。听一下，你能分辨出差别吗？</p>
         <button type="button" id="exception" class="text-action"><span data-en="Explore this example">对比这一处</span><svg class="icon" aria-hidden="true"><use href="#right"/></svg></button>
-      </aside>
+      </div>
     </div>
     <details class="about">
       <summary><span data-en="How to read the measurements">怎样理解这些测量值？</span><svg class="icon" aria-hidden="true"><use href="#chevron"/></svg></summary>
