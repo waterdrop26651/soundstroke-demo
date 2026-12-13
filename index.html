@@ -1,314 +1,316 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>SoundStroke · 绘声 — 把声音写成可编辑的代码</title>
-  <meta name="description" content="SoundStroke 用 Qwen3-Omni 的音频编码器和 Qwen3-1.7B 把录音写成可编辑的声音笔画。逐段看模型输出，试听局部修改前后的变化。">
-  <meta name="theme-color" content="#10151d">
-  <meta property="og:title" content="SoundStroke · 绘声">
-  <meta property="og:description" content="把声音写成可编辑的代码。Listen to a recording, change a stroke, and hear the difference.">
-  <meta property="og:type" content="website">
-  <meta property="og:image" content="https://waterdrop26651.github.io/soundstroke-demo/cover.png?v=2">
-  <meta property="og:image:width" content="1200">
-  <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="SoundStroke · 绘声">
-  <meta property="og:url" content="https://waterdrop26651.github.io/soundstroke-demo/">
-  <meta name="twitter:card" content="summary_large_image">
-  <link rel="icon" type="image/svg+xml" href="./mark.svg">
-  <link rel="preload" href="./fonts/instrument-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="./fonts/instrument-serif-latin-400-italic.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="./style.css?v=2">
-  <link rel="stylesheet" href="./motion.css?v=2">
-  <script defer src="./examples.js"></script>
-  <script defer src="./art.js?v=2"></script>
-  <script defer src="./replay.js?v=2"></script>
-  <script defer src="./player.js"></script>
-  <link rel="stylesheet" href="./study.css">
-  <script defer src="./takes.js"></script>
-  <script defer src="./app.js?v=3"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SoundStroke · 绘声</title>
+<meta name="description" content="What if language models could write sound the way they write SVG? 音频语言模型听一段录音，写出可以逐笔修改的声音代码，再由冻结的音频渲染器还原成声音。">
+<meta property="og:title" content="SoundStroke · 绘声">
+<meta property="og:description" content="What if language models could write sound the way they write SVG?">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://waterdrop26651.github.io/soundstroke-demo/cover.png?v=3">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:url" content="https://waterdrop26651.github.io/soundstroke-demo/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/svg+xml" href="./mark.svg">
+<link rel="stylesheet" href="./site.css?v=1">
+<script>if (new URLSearchParams(location.search).get('lang') === 'en') document.documentElement.classList.add('en');</script>
+<script defer src="./examples.js"></script>
+<script defer src="./takes.js"></script>
+<script defer src="./site.js?v=1"></script>
 </head>
-<body id="top">
-<svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
-  <symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M6 4.2c0-1 1.1-1.55 1.94-1.02l12.12 7.82c.75.48.75 1.52 0 2L7.94 20.82C7.1 21.35 6 20.8 6 19.8Z"/></symbol>
-  <symbol id="pause" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="4"/></symbol>
-  <symbol id="stop" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" fill="currentColor" rx="1"/></symbol>
-  <symbol id="right" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
-  <symbol id="down" viewBox="0 0 24 24"><path d="M12 4v16m-7-7 7 7 7-7"/></symbol>
-  <symbol id="arrow" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
-  <symbol id="icon-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M4 16q-1 0-1-2V5q0-2 2-2h9q2 0 2 2"/></symbol>
-  <symbol id="link" viewBox="0 0 24 24"><path d="M10 14l4-4m-5.5 0-4 4a4 4 0 105.5 5.5l4-4m-4-7 4-4A4 4 0 1119.5 10l-4 4"/></symbol>
-  <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></symbol>
-  <symbol id="chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
-  <symbol id="check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
-</svg>
-<a class="skip" href="#listen" data-en="Skip to demo">直接试听</a>
+<body>
+<a class="sr" href="#listen"><span class="zh">跳到试听</span><span class="en">Skip to listening</span></a>
 
-<header id="mast">
-  <div class="reading-progress" aria-hidden="true"></div>
-  <div class="wrap topbar">
-    <a class="wordmark" href="#top" aria-label="SoundStroke"><svg width="37" height="37" aria-hidden="true" viewBox="0 0 48 48" fill="none" stroke-linecap="round" stroke-width="3.8">
-      <path stroke="currentColor" d="M2 25C8 25 8 13 12 13s1 23 6 23S21 5 26 5s-1 37 4 37 3-24 9-24c3 0 1 7 7 7"/>
-      <path stroke="#ff8052" d="M18 36C23 36 21 5 26 5s-1 37 4 37"/>
-    </svg>SoundStroke</a>
-    <nav>
-      <a href="#model" data-en="Model">模型原理</a>
-      <a href="#method" data-en="Code">声音表示</a>
-      <a href="#reconstruction" data-en="Rebuild">重建对照</a>
-      <a href="#listen" data-en="Edit">互动试听</a>
-      <a href="#beyond" data-en="Beyond">进阶编辑</a>
-    </nav>
-    <div class="tools">
-      <button id="language" aria-label="Switch to English" type="button">EN</button>
-      <a class="source" href="https://github.com/waterdrop26651/soundstroke-demo" target="_blank" rel="noopener">GitHub <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
-    </div>
+<div class="bar"><div class="wrap">
+  <a class="brand" href="#top">SoundStroke<small>绘声</small></a>
+  <nav class="toc" aria-label="Sections">
+    <a href="#model"><b>01</b><span class="zh">音频版 SVG</span><span class="en">Audio SVG</span></a>
+    <a href="#method"><b>02</b><span class="zh">表示</span><span class="en">Representation</span></a>
+    <a href="#reconstruction"><b>03</b><span class="zh">重建</span><span class="en">Reconstruction</span></a>
+    <a href="#listen"><b>04</b><span class="zh">编辑</span><span class="en">Editing</span></a>
+    <a href="#beyond"><b>05</b><span class="zh">进阶编辑</span><span class="en">Beyond</span></a>
+    <a href="#analysis"><b>06</b><span class="zh">分析</span><span class="en">Analysis</span></a>
+  </nav>
+  <button class="lang" id="lang" type="button">EN</button>
+</div></div>
+
+<main id="top">
+<div class="wrap opening">
+  <h1><span class="zh">语言模型能不能像写 SVG 一样写声音？</span><span class="en">What if language models could write sound the way they write SVG?</span></h1>
+  <p class="lede zh">在 SVG 里，把圆的半径 <code>r</code> 调大，圆就变大，别的地方不动。SoundStroke 想让声音也能这样改。音频语言模型听一段录音，用原有的文本词表写出一行行声音笔画；冻结的音频渲染器把代码还原成声音。改其中一个数字，只有对应的那一小段声音跟着变。</p>
+  <p class="lede en">In SVG you raise a circle's radius <code>r</code> and only that circle grows. SoundStroke asks for the same kind of control over sound. An audio language model listens to a recording and writes it out as lines of sound strokes, using its ordinary text vocabulary. A frozen audio renderer turns the code back into sound. Change one number and only that stretch of sound changes.</p>
+  <div class="pair">
+    <p class="zh"><a href="https://unlimited-svg.github.io/">Unlimited SVG</a> 让语言模型把看到的图像画成代码。SoundStroke 让语言模型把听到的声音写成代码。</p>
+    <p class="en"><a href="https://unlimited-svg.github.io/">Unlimited SVG</a> teaches language models to redraw what they see. SoundStroke teaches them to rewrite what they hear.</p>
   </div>
-</header>
 
-<main>
-  <section class="hero" aria-labelledby="brand">
-    <div class="wrap hero-core">
-      <div class="intro">
-        <div class="kicker"><i></i><span data-en="AUDIO LANGUAGE MODEL">绘声　/　AUDIO LANGUAGE MODEL</span></div>
-        <h1 id="brand" aria-label="SoundStroke">Sound<em>Stroke</em></h1>
-        <p class="lede" data-en="An audio language model that writes sound as code.">让音频语言模型听音写码。</p>
-        <p class="excerpt" data-en="We connect the audio encoder from &lt;strong&gt;Qwen3-Omni&lt;/strong&gt; to &lt;strong&gt;Qwen3-1.7B&lt;/strong&gt;. The model writes pitch, level and timing as sound strokes you can edit one at a time.">我们把 <strong>Qwen3-Omni</strong> 的音频编码器接到 <strong>Qwen3-1.7B</strong> 上。模型听一段录音，把音高、响度和时长写成可以逐笔修改的代码。</p>
-        <div class="hero-actions">
-          <button type="button" class="pill hot" id="quick"><svg class="icon" aria-hidden="true"><use href="#play"/></svg><span data-en="Hear before &amp; after">听改前和改后</span></button>
-          <a class="jump" href="#listen"><span data-en="Explore edits">动手试一笔</span><svg class="icon" aria-hidden="true"><use href="#down"/></svg></a>
-        </div>
-        <div id="hero-status" class="hero-status" aria-live="polite"></div>
+  <figure id="readings">
+    <div class="readings">
+      <div class="reading">
+        <div class="what"><span class="zh">文字转写</span><span class="en">Transcript</span><span class="zh">说了什么</span><span class="en">what was said</span></div>
+        <div class="lane text"><div class="said" style="left:26%">“The university.”</div><div class="head"></div></div>
+        <div class="count"><span class="zh">2 个词</span><span class="en">2 words</span></div>
       </div>
-      <div class="art" role="group" aria-label="The university.">
-        <div class="art-heading">
-          <span class="art-quote" lang="en">“The university.”</span>
-          <span class="art-duration" id="hero-timing"></span>
-          <button class="motion-toggle" id="story-play" type="button"><svg class="icon" aria-hidden="true"><use href="#pause"/></svg></button>
-        </div>
-        <div class="art-stage">
-          <canvas id="ribbon" aria-hidden="true"></canvas>
-          <div id="wave-label" class="mono" aria-hidden="true"></div>
-        </div>
-        <div class="story-caption"><span id="story-label"></span><span class="story-detail" id="story-detail"></span></div>
-        <div id="take-progress" hidden>
-          <span><i></i><span data-en="Before">模型重建</span></span>
-          <span><i></i><span data-en="After">编辑后</span></span>
-        </div>
-        <div id="scene-steps">
-          <button type="button" data-scene="0"><i></i><span data-en="Listen">听录音</span></button>
-          <button type="button" data-scene="1"><i></i><span data-en="Write">写代码</span></button>
-          <button type="button" data-scene="2"><i></i><span data-en="Edit">改一笔</span></button>
-          <button type="button" data-scene="3"><i></i><span data-en="Render">合成声音</span></button>
-        </div>
+      <div class="reading">
+        <div class="what"><span class="zh">逐帧频谱</span><span class="en">Frame-by-frame spectrum</span><span class="zh">固定时钟，每 10.7 ms 一列</span><span class="en">one column every 10.7 ms</span></div>
+        <div class="lane"><img class="spec" src="./spectrogram.png" alt="" width="204" height="100"><div class="head"></div></div>
+        <div class="count">204 × 100<span class="zh">个浮点数</span><span class="en">floats</span></div>
       </div>
+      <div class="reading">
+        <div class="what"><span class="zh">声音笔画</span><span class="en">Sound strokes</span><span class="zh">模型写出的代码，点一笔试听</span><span class="en">written by the model; click to hear one</span></div>
+        <div class="lane strokes"><svg id="roll" role="group" aria-label="11 strokes"></svg><div class="head"></div></div>
+        <div class="count">11 <span class="zh">笔</span><span class="en">strokes</span></div>
+      </div>
+      <div class="axis"><div></div><div class="ticks" id="ticks"></div><div></div></div>
     </div>
-    <a class="scrolldown" href="#model"><span data-en="How it works">模型原理</span><svg class="icon" aria-hidden="true"><use href="#down"/></svg></a>
-  </section>
-
-  <section class="wrap chapter model" id="model" aria-labelledby="model-title">
-    <div class="sec-line"><span class="number">01</span><span class="tag">THE MODEL</span><span class="rule"></span></div>
-    <div class="model-grid">
-      <div class="model-copy">
-        <h2 id="model-title" data-en="What does the model write?">模型听到了什么？</h2>
-        <p class="hint" data-en="A transcript of this recording gives us two words. SoundStroke writes 11 strokes that describe when and how the voice changes. We can play that code back.">同一句 “The university.”，转写只有两个词。SoundStroke 写下 11 笔声音，记录声音从何时开始、持续多久、如何起伏。这份代码还能重新合成声音。</p>
-        <ol class="route">
-          <li>
-            <div class="route-icon" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M4 14v4m4-9v14m4-10v6m4-15v24m4-18v12m4-10v8m4-6v4"/></svg></div>
-            <h3><span data-en="Listen">听录音</span><span class="component">AuT → MLP</span></h3>
-            <p data-en="The AuT audio encoder from Qwen3-Omni processes one second at a time. A two-layer projection maps its features into the language model’s input space.">Qwen3-Omni 的音频编码器每次处理一秒录音。两层投影网络把声音特征送进语言模型。</p>
-          </li>
-          <li>
-            <div class="route-icon" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="m10 9-7 7 7 7m12-14 7 7-7 7M19 5l-6 22"/></svg></div>
-            <h3><span data-en="Write strokes">写声音笔画</span><span class="component">Qwen3-1.7B</span></h3>
-            <p data-en="We train Qwen3-1.7B to write timing, pitch, level and spectral shape using its existing text vocabulary. A parser expands this compact output into editable XML.">语言模型用原有的文本词表写出时间、音高、响度和频谱形状。解析器把这些数字展开成可编辑的 XML。</p>
-          </li>
-          <li>
-            <div class="route-icon" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M3 13h5l7-6v18l-7-6H3zm17-2q5 5 0 10m4-14q9 9 0 18"/></svg></div>
-            <h3><span data-en="Render audio">合成声音</span><span class="component">Flow Matching → Vocos</span></h3>
-            <p data-en="A frozen 172M-parameter Flow Matching model fills in spectral detail. Vocos turns the result into a 24 kHz waveform. The same renderer plays both versions.">1.72 亿参数的 Flow Matching 模型补足频谱细节，Vocos 合成 24 kHz 波形。改前和改后共用同一套冻结的音频渲染器。</p>
-          </li>
-        </ol>
-      </div>
-      <div class="replay">
-        <div class="replay-top">
-          <div class="replay-title"><span data-en="Replay model output">按秒回放模型输出</span><small data-en="Offline replay">离线示例</small></div>
-          <button type="button" class="motion-toggle" id="trace-play"><svg class="icon" aria-hidden="true"><use href="#pause"/></svg></button>
-        </div>
-        <div class="tape">
-          <div class="tape-title"><span data-en="Input recording">输入录音</span><span class="mono" id="input-time"></span></div>
-          <div id="trace-wave" class="trace-wave"><div id="trace-window"></div><i class="trace-marker"></i></div>
-        </div>
-        <div class="tape-code">
-          <div class="tape-title"><span data-en="Qwen3-1.7B · Raw output">Qwen3-1.7B · 模型原文</span><span id="block-num" class="mono"></span></div>
-          <div id="trace-rows" aria-hidden="true"><div id="trace-text"></div></div>
-          <div id="decoded-line"><span id="decoded-index"></span><span id="decoded-values"></span></div>
-        </div>
-        <div class="tape-output">
-          <div class="tape-title"><span data-en="Reconstruction">模型重建</span><span class="mono" id="trace-count"></span></div>
-          <div class="trace-wave" id="render-wave"><i class="trace-marker"></i></div>
-        </div>
-        <div class="trace-controls">
-          <input type="range" id="trace-seek" min="0" max="1000" step="1" value="0">
-          <div class="trace-buttons">
-            <button data-block="0" type="button">0 – 1 s</button>
-            <button data-block="1" type="button">1 – 2 s</button>
-            <button data-block="2" type="button">2 – 2.175 s</button>
-          </div>
-        </div>
-        <div class="trace-foot">
-          <span id="trace-note"></span>
-          <a href="#method" class="text-action"><span data-en="Inspect strokes">逐笔看</span><svg class="icon" aria-hidden="true"><use href="#down"/></svg></a>
-        </div>
-      </div>
-    </div>
-    <details open class="about model-more">
-      <summary><span data-en="Where do the training targets come from?">模型从哪里学到声音代码？</span><svg class="icon" aria-hidden="true"><use href="#chevron"/></svg></summary>
-      <div><p data-en="Fourier and cepstral analysis split each recording into strokes where its spectrum changes sharply. This produces reference code without transcripts or a learned encoder. We train the renderer separately on that code, freeze it, and train the audio language model to predict the code from recordings.">我们用傅里叶变换和倒谱分析处理单轨录音，在频谱变化明显的地方分笔，算出参考代码。这个过程无需转写，也没有学习参数。音频渲染器先在参考代码上单独训练并冻结。听音写码模型再学习从录音预测参考代码。</p>
-      <p data-en="The first block includes acoustic statistics for the entire recording. These examples are offline. The replay shows output order, not inference speed.">第一块的全局底盘包含整段录音的声学统计量。这里展示的是离线样例，回放速度仅用于演示写码顺序。</p></div>
-    </details>
-  </section>
-
-  <section class="wrap chapter method" id="method" aria-labelledby="method-title">
-    <div class="sec-line"><span class="number">02</span><span class="tag">REPRESENTATION</span><span class="rule"></span></div>
-    <div class="method-layout">
-      <div class="method-copy">
-        <h2 id="method-title" data-en="How does sound become code?">声音怎么写成代码？</h2>
-        <p class="hint" data-en="Fourier and cepstral analysis estimate pitch, level and spectral shape. Changes in voicing or spectrum mark stroke boundaries. Integers describe each curve. Timbre and background level are shared across strokes.">先用短时傅里叶变换和倒谱分析估计音高、响度与频谱包络。遇到清浊切换或频谱突变就分笔，用几组整数记录每笔内的变化。整段音色和底噪写进全局底盘。</p><p data-en="One stroke covers a short span of sound. Even within a single word, a vowel can give way to an unvoiced consonant. The model can describe the change with separate strokes.">每一笔记录一小段连续的声音。一个词里，有音高的元音和听不出稳定音高的辅音可以分别写成几笔。</p>
-        <p data-en="Select a stroke to hear it in context. The third stroke starts at 0.82 s and lasts 0.20 s. Its pitch field starts with 116, the mean pitch in hertz.">选中任意一笔，听听它在句子里的位置。第 3 笔从 0.82 秒开始，持续 0.20 秒。音高一栏的第一个数 116 表示平均音高，单位是赫兹。</p>
-      </div>
-      <div class="inspector">
-        <div class="ink-head"><strong lang="en">“The university.”</strong><button id="inspect-play" class="round" type="button"><svg class="icon" aria-hidden="true"><use href="#play"/></svg></button></div>
-        <div class="inspect-audio"><div id="original-strip" aria-hidden="true"></div><i id="inspect-head"></i></div>
-        <div id="strokes" role="group" aria-label="11 strokes"></div>
-        <div id="inspect-line"><span id="stroke-num"></span><span class="mono" id="stroke-t"></span></div>
-        <div id="fields"></div>
-        <p id="pitch-note"></p>
-      </div>
-    </div>
-    <div class="stroke-legend" data-en="In the parsed code, at and dur give the onset and duration in 10 ms ticks. The first numbers in pitch and vol give mean pitch in hertz and level in decibels.">解析后的代码里，at 表示起点，dur 表示时长，单位都是 10 毫秒。pitch 和 vol 的第一个数分别表示平均音高（赫兹）和电平（分贝）。</div>
-  <h3 class="subhead" data-en="What gets lost when we fit strokes?">把连续声音压成笔画，丢了多少信息？</h3><p class="hint" data-en="On a separate set of 100 English clips we progressively simplify the acoustic features, keeping the renderer fixed. Lower corpus word error rate is better.">在独立的 100 条英文录音上，我们逐步简化声学特征，交给同一台音频渲染器。图中是整组词错误率，越低越好。</p><div class="measures"><div class="metric"><span class="" data-en="Frame features">逐帧特征</span><div><i style="width:46.50%"></i></div><b>1.86%</b></div>
-<div class="metric"><span class="" data-en="Silence gate">静音门控</span><div><i style="width:46.50%"></i></div><b>1.86%</b></div>
-<div class="metric"><span class="" data-en="Fit curves">分段拟合</span><div><i style="width:74.02%"></i></div><b>2.96%</b></div>
-<div class="metric"><span class="" data-en="Voicing">逐笔清浊</span><div><i style="width:76.15%"></i></div><b>3.05%</b></div>
-<div class="metric"><span class="" data-en="Round time">时间取整</span><div><i style="width:76.15%"></i></div><b>3.05%</b></div>
-<div class="metric"><span class="" data-en="Integer code">整数参考代码</span><div><i style="width:82.47%"></i></div><b>3.30%</b></div></div><p class="hint" data-en="Fitting curves costs 1.10 percentage points, the largest change. Each resulting stroke can now be edited independently.">最大的变化出现在分段拟合，词错误率增加了 1.10 个百分点。这一步换来了可以单独修改的声音笔画。</p></section>
-<section class="wrap chapter study" id="reconstruction"><div class="sec-line"><span class="number">03</span><span class="tag">RECONSTRUCTION</span><span class="rule"></span></div><h2 class="" data-en="How close is the model?">模型离参考代码还有多远？</h2><p class="hint" data-en="For “The university.” signal processing gives 14 strokes and the model writes 11. Listen to the recording and both versions through the same frozen renderer.">同一句 “The university.”，信号处理算出 14 笔，模型写出 11 笔。把两份代码交给同一个冻结的音频渲染器。先听原声，再听两次重建。</p><div class="studio deck" id="rebuild"></div><h3 class="subhead" data-en="What if every stroke were correct?">写对每一笔，会得到怎样的声音？</h3><p class="hint" data-en="Exact code prediction reproduces the reference under identical rendering conditions. We use automatic transcription to check how much speech content survives. Compare original, reference and prediction.">在相同渲染条件下，完全写对代码就能复现参考重建。下图用自动转写检查内容保留，三组读数分别来自原声、参考重建和模型重建。</p><div class="duet"><div><h3 class="" data-en="English WER · 91/100">英文词错误率 · 91/100</h3><div class="measures"><div class="metric"><span class="" data-en="Original">原声</span><div><i style="width:17.30%"></i></div><b>3.46%</b></div>
-<div class="metric"><span class="" data-en="Reference">参考代码</span><div><i style="width:40.75%"></i></div><b>8.15%</b></div>
-<div class="metric"><span class="" data-en="Model">模型写码</span><div><i style="width:77.35%"></i></div><b>15.47%</b></div></div><strong class="" data-en="+7.32 percentage points">写码额外增加 7.32 个百分点</strong></div><div><h3 class="" data-en="Chinese CER · 100/100">中文字错误率 · 100/100</h3><div class="measures"><div class="metric"><span class="" data-en="Original">原声</span><div><i style="width:32.05%"></i></div><b>6.41%</b></div>
-<div class="metric"><span class="" data-en="Reference">参考代码</span><div><i style="width:59.25%"></i></div><b>11.85%</b></div>
-<div class="metric"><span class="" data-en="Model">模型写码</span><div><i style="width:92.40%"></i></div><b>18.48%</b></div></div><strong class="" data-en="+6.63 percentage points">写码额外增加 6.63 个百分点</strong></div></div><p class="hint" data-en="Two training seeds, 6,000 steps each. We average per clip across recordings parsed in both runs. The previous section uses a different sample and aggregation. Transcription scores measure content, not listening quality.">两个训练种子各训练 6,000 步。只在两次都能解析的录音上逐句求平均。与上节使用不同的样本和统计方式。错误率衡量转写内容，听感请以试听为准。</p><h3 class="" data-en="Why learn a code we can calculate?">能算出代码，为什么还要学？</h3><p class="hint" data-en="Direct analysis works better for reconstructing a complete recording. Our longer-term question is whether a model can continue a partial utterance in the same voice and intonation. That remains untested.">已有完整录音时，直接算出的代码重建得更好。我们希望模型还能听完前半句，沿着原来的音色和语调顺码续写。这个目标仍待验证。</p></section>
-  <section class="wrap chapter listen" id="listen" aria-labelledby="listen-title">
-    <div class="sec-line"><span class="number">04</span><span class="tag">PLAYGROUND</span><span class="rule"></span></div>
-    <div class="section-title">
-      <h2 id="listen-title" data-en="One change. Two takes.">只改一笔，听听差别。</h2>
-      <button class="text-action" type="button" id="share"><svg class="icon" aria-hidden="true"><use href="#link"/></svg><span data-en="Copy this example">复制样例链接</span></button>
-    </div>
-    <p class="hint" data-en="Choose a recording and a request. An independent text model, &lt;strong&gt;Qwen3-4B-Instruct-2507&lt;/strong&gt;, reads the request. A program finds the matching stroke and edits its code. All audio is pre-rendered.">选一条录音和一句指令。独立的文本模型 <strong>Qwen3-4B-Instruct-2507</strong> 只读指令，程序再按条件找到对应的笔画、修改代码。试听音频均已预先渲染。</p>
-    <noscript>请启用 JavaScript 进入试听。 Enable JavaScript to listen.</noscript>
-
-    <div class="studio">
-      <div class="clipbar">
-        <div class="clip-steps" role="group" aria-label="Recordings">
-          <button type="button" data-clip="0" aria-pressed="true"><span>01</span> <b data-en="Short">短句</b></button>
-          <button type="button" data-clip="1" aria-pressed="false"><span>02</span> <b data-en="Long">长句</b></button>
-        </div>
-        <div class="transcript" lang="en" id="words"></div>
-        <span class="clipmeta" id="clipmeta"></span>
-      </div>
-      <div class="mixer">
-        <div class="playlist">
-          <div class="player-head">
-            <div class="small-title"><b data-en="Compare audio">对照试听</b></div>
-            <div class="mode" role="group" aria-label="Playback range">
-              <button type="button" data-range="all" aria-pressed="true" data-en="Full clip">整段</button>
-              <button type="button" data-range="focus" aria-pressed="false" data-en="Around edit">只听局部</button>
-            </div>
-          </div>
-          <div id="tracks"></div>
-          <div class="track-actions">
-            <button class="pill dark" id="compare" type="button"><svg class="icon" aria-hidden="true"><use href="#play"/></svg><span data-en="Play before &amp; after">连续听改前和改后</span></button>
-            <label class="repeat"><input type="checkbox" id="repeat"><span data-en="Loop">循环</span></label>
-          </div>
-          <div class="legend"><i></i><span data-en="The highlighted area is the target. Click a waveform to seek.">橙色标出编辑位置，点击波形可以跳转。</span></div>
-        </div>
-        <div class="editbox">
-          <div class="editor-head">
-            <b data-en="Choose an edit">选择编辑指令</b>
-            <span class="mono" id="stroke-id"></span>
-          </div>
-          <div id="presets" role="group" aria-label="Editing presets"></div>
-          <p id="prompt"></p>
-          <div class="changes" id="delta-code">
-            <div id="oldcode"></div>
-            <div id="newcode"></div>
-          </div>
-          <div class="readouts">
-            <div><span data-en="Requested">指令要求</span><strong id="requested"></strong></div>
-            <div><span data-en="Measured">波形实测</span><strong id="measured"></strong></div>
-          </div>
-          <p id="measurement"></p>
-        </div>
-      </div>
-      <details id="code-box">
-        <summary><span><span class="code-icon">&lt;/&gt;</span> <span data-en="Explore the sound code">查看声音代码</span></span><svg class="icon" aria-hidden="true"><use href="#chevron"/></svg></summary>
-        <div class="code-body">
-          <p class="instruction"><span data-en="The text model turns the request into">文本模型把这句指令写成</span> <code id="program"></code><span id="target"></span></p>
-          <div class="code-tools">
-            <div class="code-tabs" role="group" aria-label="Sound code">
-              <button type="button" data-file="1" aria-pressed="true" data-en="Before">改前 XML</button>
-              <button type="button" data-file="2" aria-pressed="false" data-en="After">改后 XML</button>
-              <button type="button" data-file="0" aria-pressed="false" data-en="Model output">模型原文</button>
-            </div>
-            <div class="code-buttons">
-              <button id="copy" type="button" class="text-action"><svg class="icon" aria-hidden="true"><use href="#icon-copy"/></svg><span data-en="Copy">复制</span></button>
-              <a id="save" class="text-action" download><svg class="icon" aria-hidden="true"><use href="#download"/></svg><span data-en="Save">下载</span></a>
-            </div>
-          </div>
-          <pre tabindex="0" id="source-code"></pre>
-          <p id="file-note"></p>
-        </div>
-      </details>
-    </div>
-    <p class="sample-note"><span id="sample-id"></span><span id="state" role="status" aria-live="polite"></span></p>
-  </section>
-  <section class="wrap chapter results" id="findings" aria-labelledby="result-title">
-    <div class="sec-line"><span class="number">04b</span><span class="tag">MEASUREMENTS</span><span class="rule"></span></div>
-    <h2 id="result-title" data-en="What actually changed?">改了代码，声音变了多少？</h2>
-    <p class="hint" data-en="Each column is one recording. Select any measured value to hear that edit. The results below describe these two clips only.">两条录音各做六项编辑。点任意一个实测值，就能回到那一项试听。下表只反映这两条样例。</p>
-    <div class="results-grid">
-      <div class="data-table">
-        <table>
-          <thead><tr><th scope="col" data-en="Edit">编辑要求</th><th scope="col" data-en="Requested">设定值</th><th scope="col" data-en="01 Short">01 短句</th><th scope="col" data-en="02 Long">02 长句</th></tr></thead>
-          <tbody id="observations"></tbody>
-        </table>
-      </div>
-      <div class="measurement-note" role="note" aria-labelledby="miss-title">
-        <span class="mono" data-en="AN EXCEPTION  /  02">长句　/　02</span>
-        <h3 id="miss-title" data-en="A pause we couldn't measure">有一次，没测到停顿增加。</h3>
-        <p data-en="The code moved the loudest eligible stroke and everything after it back by 250 ms. Our detector found no extra quiet time there. Listen to the gap and decide what you hear.">代码把符合条件的最响一笔和之后的笔画都推迟了 250 毫秒。检测器却没有在这里测到更长的安静间隔。听一下，你能分辨出差别吗？</p>
-        <button type="button" id="exception" class="text-action"><span data-en="Explore this example">对比这一处</span><svg class="icon" aria-hidden="true"><use href="#right"/></svg></button>
-      </div>
-    </div>
-    <details class="about">
-      <summary><span data-en="How to read the measurements">怎样理解这些测量值？</span><svg class="icon" aria-hidden="true"><use href="#chevron"/></svg></summary>
+    <div class="inspect">
       <div>
-        <p data-en="All changes are relative to the unedited reconstruction. Pitch is the difference between median pYIN estimates over voiced frames in the target interval. Level is the difference in mean-square signal level in dB. Pause is the additional quiet time detected near the insertion point.">所有读数都以未编辑重建为基准。音高取目标区间内 pYIN 可测帧的基频中位数之差，响度用该段波形的均方电平差表示，停顿取插入处附近检测到的安静间隔增量。</p>
-        <p data-en="The selector skips the first stroke and considers voiced strokes at least 100 ms long with mean pitch between 90 and 400 Hz. For pauses we highlight the requested interval. Listening tests are still needed to assess naturalness and whether other parts changed.">执行器跳过第一笔，从持续至少 100 毫秒、平均音高在 90 至 400 Hz 的有声笔画中选择目标。插入停顿时，编辑后的橙色区域表示要求插入的时长。听感是否自然、其他部分有没有跟着变，还要另外检查。</p>
+        <div class="codeline" id="strokeCode"></div>
+        <p class="codenote" id="strokeNote"></p>
       </div>
-    </details>
-  </section>
-<section class="wrap chapter study" id="beyond"><div class="sec-line"><span class="number">05</span><span class="tag">BEYOND LOCAL EDITS</span><span class="rule"></span></div><h2 class="" data-en="One sentence, two endings.">同一句话，换一种收尾。</h2><p class="hint" data-en="We change the pitch curves of the last three voiced strokes. Listen for “one”. The pitch slopes reach +123 and −110 Hz/s. Both transcriptions retain every word.">只改长句最后三笔有声笔画的音高曲线。听最后一个词 one，句尾斜率分别变成 +123 和 −110 Hz/s。两次转写都保留了全部单词。</p><div class="studio deck" id="intonation"></div><p class="hint" data-en="Among clips with both slopes measurable, 11/14 English and 7/13 Chinese clips achieved a rise and a fall.">在双向音高都可测的样本中，英文 11/14、中文 7/13 实现了一版上扬、一版下降。</p><div class="duet experiments"><div><h3 class="" data-en="Delete a sound event">删除插入的声音事件</h3><strong class="" data-en="38 → 17 strokes">38 笔 → 17 笔</strong><p class="hint" data-en="We spliced noise into the short clip and transcribed it into strokes. Deleting 21 strokes in the known interval lowered its level by 30.7 dB. The sounds were consecutive. Overlapping sources remain untested.">在短句中间插入一段环境声，再让模型听音写码。删掉已知时间窗内的 21 笔，窗内电平降低 30.7 dB。这里的事件与人声按时间拼接，未测试重叠声源分离。</p></div><div><h3 class="" data-en="Shift voice characteristics">改变说话人特征</h3><strong class="" data-en="0.555 → 0.655">0.555 → 0.655</strong><p class="hint" data-en="We swapped the global timbre and shifted mean pitch. Target speaker similarity increased in 17 of 18 English pairs. Mean WER also rose by 13.38 percentage points.">替换全局底盘并平移平均音高。18 对英文录音中，17 对的目标说话人相似度提高。平均词错误率也增加了 13.38 个百分点。</p></div></div></section>
-</main>
-<footer>
-  <div class="wrap footer-inner">
-    <a class="wordmark" href="#top"><img src="./mark.svg" alt="" width="31" height="31">SoundStroke</a>
-    <div class="credits">
-      <p><span data-en="Source recordings">原始录音</span> · <a href="https://www.openslr.org/12/" target="_blank" rel="noopener">LibriSpeech test-clean</a> · V. Panayotov, G. Chen, D. Povey &amp; S. Khudanpur · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></p>
-      <p data-en="The recordings were resampled to 24 kHz. SoundStroke produced the reconstructions and edits.">录音重采样至 24 kHz。重建与编辑音频由 SoundStroke 生成。</p>
+      <div class="btns">
+        <button class="btn" type="button" id="playWhole"><i class="ic"></i><span class="zh">播放原声</span><span class="en">Play recording</span></button>
+        <button class="btn quiet" type="button" id="playStroke"><i class="ic"></i><span class="zh">只听这一笔</span><span class="en">Just this stroke</span></button>
+      </div>
     </div>
-    <a class="up" href="#top"><span data-en="Back to top">回到顶部</span><svg class="icon" aria-hidden="true"><use href="#down"/></svg></a>
+    <figcaption class="zh"><b>同一段 2.175 秒的录音，三种写法。</b>转写只留下说了什么，音高、时长和语气都不在里面。逐帧频谱保留了声音，但每列一百个数，没法读，想改第 3 笔这 0.2 秒，就要动大约 19 列、近 1,900 个数。声音笔画按声音的变化分段，每笔记下起止时间、响度、音高走势和频谱包络，单位是 10 毫秒、分贝和赫兹。曲线高度表示代码里的音高，斜线阴影是听不出稳定音高的笔画。录音来自 LibriSpeech test-clean。</figcaption>
+    <figcaption class="en"><b>One 2.175-second recording, three ways to write it down.</b> A transcript keeps the words and drops pitch, timing and tone. A frame-by-frame spectrum keeps the sound, but each column holds a hundred numbers; editing the 0.2 s of stroke 3 means touching about 19 columns and nearly 1,900 values. Sound strokes split where the sound changes. Each stroke records onset, duration, level, pitch contour and spectral envelope in 10 ms ticks, dB and Hz. Curve height is the pitch written in the code; hatched strokes have no stable pitch. Recording from LibriSpeech test-clean.</figcaption>
+  </figure>
+</div>
+
+<!-- 01 -->
+<section class="chapter" id="model"><div class="wrap">
+  <header><span class="no">01</span>
+    <h2><span class="zh">音频版的 SVG</span><span class="en">An SVG for sound</span></h2>
+    <p class="q"><span class="zh">这个模型是什么，和看图写 SVG 有什么对应？</span><span class="en">What is the model, and how does it mirror image-to-SVG?</span></p>
+  </header>
+  <div class="body">
+    <div class="prose">
+      <p class="zh">图像描述会丢掉位置、轮廓和颜色，SVG 能把这些细节写下来，再渲染出来和原图对照。声音也一样：转写丢掉音高、节奏、音色和呼吸，声音笔画把它们写成数字，再渲染出来和原声对照。</p>
+      <p class="en">A caption loses position, outline and color; SVG writes those details down and can be rendered to check against the image. Sound has the same gap: a transcript loses pitch, rhythm, timbre and breath. Sound strokes write them down as numbers and can be rendered to check against the recording.</p>
+    </div>
+    <div class="tbl-scroll"><table class="tbl">
+      <thead><tr><th></th><th><span class="zh">看图写 SVG</span><span class="en">Image → SVG</span></th><th class="ours">SoundStroke</th></tr></thead>
+      <tbody>
+        <tr><th><span class="zh">自然语言描述</span><span class="en">Natural-language summary</span></th><td><span class="zh">图像描述：“一辆红色汽车”</span><span class="en">Caption: “a red car”</span></td><td><span class="zh">转写：“The university.”</span><span class="en">Transcript: “The university.”</span></td></tr>
+        <tr><th><span class="zh">基本单元</span><span class="en">Unit</span></th><td><code>&lt;path&gt;</code></td><td><code>&lt;stroke&gt;</code></td></tr>
+        <tr><th><span class="zh">参数</span><span class="en">Parameters</span></th><td><span class="zh">坐标、曲率、颜色</span><span class="en">coordinates, curvature, color</span></td><td><span class="zh">时间、音高、响度、频谱包络</span><span class="en">time, pitch, level, spectral envelope</span></td></tr>
+        <tr><th><span class="zh">谁来写</span><span class="en">Written by</span></th><td><span class="zh">视觉语言模型</span><span class="en">vision-language model</span></td><td><span class="zh">音频语言模型，沿用文本词表</span><span class="en">audio language model, text vocabulary</span></td></tr>
+        <tr><th><span class="zh">渲染器</span><span class="en">Renderer</span></th><td><span class="zh">浏览器，现成</span><span class="en">a browser, already exists</span></td><td><span class="zh">冻结的音频渲染器，自己训练</span><span class="en">frozen audio renderer we train</span></td></tr>
+        <tr><th><span class="zh">检验</span><span class="en">Check</span></th><td><span class="zh">渲染后与原图比</span><span class="en">render and compare with the image</span></td><td><span class="zh">渲染后与原声比</span><span class="en">render and compare with the recording</span></td></tr>
+      </tbody>
+    </table></div>
+
+    <h3><span class="zh">我们多了两层要自己做</span><span class="en">Two more layers to build</span></h3>
+    <p class="prose zh">视觉有现成的 SVG 标准和浏览器，可以直接研究模型怎么写。声音没有，代码格式和渲染器都要先做出来，模型才有东西可写。</p>
+    <p class="prose en">Vision already has the SVG standard and the browser, so work can start at the model. Sound has neither. We had to build the format and the renderer before the model had anything to write.</p>
+    <div class="pipes" id="pipes">
+      <div class="row-name">image</div>
+      <div class="cell" style="--r:1;--c:1"><div class="box"><span class="zh">图像</span><span class="en">Image</span></div></div>
+      <div class="cell" style="--r:2;--c:1"><div class="box"><span class="zh">视觉编码器</span><span class="en">Vision encoder</span></div></div>
+      <div class="cell" style="--r:3;--c:1"><div class="box">LLM</div></div>
+      <div class="cell" style="--r:4;--c:1"><div class="box">SVG<small><span class="zh">现成标准</span><span class="en">existing standard</span></small></div></div>
+      <div class="cell" style="--r:5;--c:1"><div class="box"><span class="zh">浏览器</span><span class="en">Browser</span><small><span class="zh">现成</span><span class="en">existing</span></small></div></div>
+      <div class="cell end" style="--r:6;--c:1"><div class="box"><span class="zh">图像</span><span class="en">Image</span></div></div>
+      <div class="gap"></div>
+      <div class="row-name">sound</div>
+      <div class="cell" style="--r:1;--c:2"><div class="box"><span class="zh">录音</span><span class="en">Recording</span></div></div>
+      <div class="cell" style="--r:2;--c:2"><div class="box">AuT<small>Qwen3-Omni</small></div></div>
+      <div class="cell ours" style="--r:3;--c:2"><div class="box">Qwen3-1.7B<small><span class="zh">听音写码</span><span class="en">writes code</span></small></div><span class="tag"><span class="zh">建模 · E1</span><span class="en">modeling · E1</span></span></div>
+      <div class="cell ours" style="--r:4;--c:2"><div class="box"><span class="zh">声音笔画</span><span class="en">Sound strokes</span><small><span class="zh">自己设计</span><span class="en">we design</span></small></div><span class="tag"><span class="zh">表示 · E0a</span><span class="en">representation · E0a</span></span></div>
+      <div class="cell ours" style="--r:5;--c:2"><div class="box"><span class="zh">音频渲染器</span><span class="en">Audio renderer</span><small><span class="zh">自己训练，冻结</span><span class="en">we train, then freeze</span></small></div><span class="tag"><span class="zh">渲染 · E0b</span><span class="en">rendering · E0b</span></span></div>
+      <div class="cell end" style="--r:6;--c:2"><div class="box"><span class="zh">声音</span><span class="en">Sound</span></div></div>
+    </div>
+
+    <div class="three">
+      <div><h4><span class="zh">表示</span><span class="en">Representation</span><span class="mono">02</span></h4><p class="zh">什么样的声音代码能充当声音的 SVG？它丢了多少信息？</p><p class="en">What code can serve as an SVG for sound, and how much does it lose?</p></div>
+      <div><h4><span class="zh">渲染</span><span class="en">Rendering</span><span class="mono">03</span></h4><p class="zh">有损、可改的代码，怎样重新合成清楚的声音？</p><p class="en">How do we turn lossy, editable code back into clear audio?</p></div>
+      <div><h4><span class="zh">建模</span><span class="en">Modeling</span><span class="mono">03–05</span></h4><p class="zh">现成的语言模型能不能直接听录音、写出这种代码，并按要求改？</p><p class="en">Can an existing language model listen to a recording, write this code, and edit it on request?</p></div>
+    </div>
+
+    <h3><span class="zh">模型怎么组成</span><span class="en">What the system is made of</span></h3>
+    <dl class="spec">
+      <dt><span class="zh">听</span><span class="en">Listen</span></dt><dd><span class="zh">Qwen3-Omni 的 AuT 音频编码器每次处理一秒录音，两层投影把特征送进语言模型。</span><span class="en">The AuT audio encoder from Qwen3-Omni reads one second at a time; a two-layer projection feeds the language model.</span></dd>
+      <dt><span class="zh">写</span><span class="en">Write</span></dt><dd><span class="zh">Qwen3-1.7B 用原有的文本词表写数字和符号，不加音频词表，不改输出头。</span><span class="en">Qwen3-1.7B writes digits and symbols with its existing text vocabulary. No audio tokens, no new output head.</span></dd>
+      <dt><span class="zh">渲染</span><span class="en">Render</span></dt><dd><span class="zh">1.72 亿参数的条件 Flow Matching 模型补足频谱细节，Vocos 合成 24 kHz 波形。先单独训练，再永久冻结，训练语言模型时不动。</span><span class="en">A 172M-parameter conditional Flow Matching model fills in spectral detail and Vocos produces 24 kHz audio. It is trained first and then frozen; the language model never changes it.</span></dd>
+      <dt><span class="zh">听懂编辑要求</span><span class="en">Read requests</span></dt><dd><span class="zh">另一个独立的 Qwen3-4B-Instruct-2507 只读文字要求，把它写成选择条件；程序找到对应笔画并改数字。</span><span class="en">A separate Qwen3-4B-Instruct-2507 reads only the text request and writes a selection rule; a program finds the stroke and changes the number.</span></dd>
+    </dl>
+
+    <h3><span class="zh">模型原文</span><span class="en">The model's raw output</span></h3>
+    <p class="prose zh">这是模型听 “The university.” 写出的全部文字，按秒分成三块。<code>D</code> 行是整段共用的全局底盘（底噪和音色），之后每行一笔：时长、响度、音高、频谱包络。<code>@57</code> 表示从 0.57 秒起笔，<code>_</code> 表示没有稳定音高。高亮的是第 3 笔。</p>
+    <p class="prose en">This is everything the model wrote for “The university.”, in three one-second blocks. The <code>D</code> line is the global base shared by the whole clip (noise floor and timbre). Each following line is one stroke: duration, level, pitch and spectral envelope. <code>@57</code> starts a stroke at 0.57 s; <code>_</code> marks no stable pitch. Stroke 3 is highlighted.</p>
+    <pre class="raw" id="raw"></pre>
   </div>
-</footer>
-<div class="toast" role="status" id="toast" hidden></div>
+</div></section>
+
+<!-- 02 -->
+<section class="chapter" id="method"><div class="wrap">
+  <header><span class="no">02</span>
+    <h2><span class="zh">声音为什么能写成代码？</span><span class="en">Why can sound be written as code?</span></h2>
+    <p class="q"><span class="zh">参考代码从哪来，一步步简化丢了多少信息？</span><span class="en">Where the reference code comes from, and what each simplification costs.</span></p>
+  </header>
+  <div class="body">
+    <div class="prose">
+      <p class="zh">参考代码完全由信号处理算出，不用转写，没有学习参数。短时傅里叶变换和倒谱分析估计每一帧的音高、响度和频谱包络。清浊切换或频谱突变的地方落笔，平稳的地方合成一笔，每笔内的变化用“均值、升降、拱度”三个整数描述。整段共用的音色和底噪写进全局底盘 <code>&lt;defs&gt;</code>，静音不写。</p>
+      <p class="en">The reference code comes from signal processing alone, with no transcripts and no learned parameters. Short-time Fourier and cepstral analysis estimate pitch, level and spectral envelope frame by frame. A new stroke begins where voicing flips or the spectrum jumps; steady stretches merge into one stroke, and each curve inside a stroke is three integers: mean, rise and arch. Timbre and noise floor shared by the whole clip go into the global base <code>&lt;defs&gt;</code>. Silence is not written at all.</p>
+      <p class="zh">把连续的帧压成笔画一定会丢信息。我们在独立的 100 条英文录音上逐步加入每个简化，交给同一台冻结的音频渲染器，用自动转写的词错误率看内容还剩多少。</p>
+      <p class="en">Squeezing frames into strokes has to lose something. On 100 held-out English recordings we add one simplification at a time, render each with the same frozen renderer, and use word error rate from automatic transcription to see how much content survives.</p>
+    </div>
+    <figure>
+      <svg class="ladder" id="ladder" viewBox="0 0 760 250" role="img" aria-label="Word error rate across simplification steps"></svg>
+      <figcaption class="zh"><b>从逐帧特征到整数参考代码，词错误率从 1.86% 升到 3.30%。</b>最大的一步是分段拟合，多了 1.10 个百分点，换来的是可以单独修改的笔画。整组词错误率，越低越好。</figcaption>
+      <figcaption class="en"><b>From frame features to integer reference code, WER rises from 1.86% to 3.30%.</b> The largest step is curve fitting, +1.10 points; that step is what makes strokes individually editable. Corpus WER, lower is better.</figcaption>
+    </figure>
+  </div>
+</div></section>
+
+<!-- 03 -->
+<section class="chapter" id="reconstruction"><div class="wrap">
+  <header><span class="no">03</span>
+    <h2><span class="zh">模型离参考代码还有多远？</span><span class="en">How close does the model get?</span></h2>
+    <p class="q"><span class="zh">把信号处理算出的代码和模型写出的代码交给同一台渲染器。</span><span class="en">Same frozen renderer, two sources of code.</span></p>
+  </header>
+  <div class="body">
+    <p class="prose zh">同一句 “The university.”，信号处理算出 14 笔，模型听完写出 11 笔。先听原声，再听两次重建。</p>
+    <p class="prose en">For “The university.” signal processing computes 14 strokes and the model writes 11. Listen to the recording, then both reconstructions.</p>
+    <div class="deck" id="rebuild"></div>
+    <figure>
+      <div class="bars">
+        <div><h4><span class="zh">英文词错误率</span><span class="en">English WER</span><span>91/100</span></h4>
+          <div class="bar-row"><span class="zh">原声</span><span class="en">Original</span><div class="track"><i style="width:17.3%;--c:var(--orig)"></i></div><b>3.46%</b></div>
+          <div class="bar-row"><span class="zh">参考代码</span><span class="en">Reference</span><div class="track"><i style="width:40.75%;--c:var(--ref)"></i></div><b>8.15%</b></div>
+          <div class="bar-row"><span class="zh">模型写码</span><span class="en">Model</span><div class="track"><i style="width:77.35%;--c:var(--model)"></i></div><b>15.47%</b></div>
+          <p class="gapnote zh">模型写码比参考代码多 7.32 个百分点</p><p class="gapnote en">Model adds 7.32 points over the reference</p>
+        </div>
+        <div><h4><span class="zh">中文字错误率</span><span class="en">Chinese CER</span><span>100/100</span></h4>
+          <div class="bar-row"><span class="zh">原声</span><span class="en">Original</span><div class="track"><i style="width:32.05%;--c:var(--orig)"></i></div><b>6.41%</b></div>
+          <div class="bar-row"><span class="zh">参考代码</span><span class="en">Reference</span><div class="track"><i style="width:59.25%;--c:var(--ref)"></i></div><b>11.85%</b></div>
+          <div class="bar-row"><span class="zh">模型写码</span><span class="en">Model</span><div class="track"><i style="width:92.4%;--c:var(--model)"></i></div><b>18.48%</b></div>
+          <p class="gapnote zh">模型写码比参考代码多 6.63 个百分点</p><p class="gapnote en">Model adds 6.63 points over the reference</p>
+        </div>
+      </div>
+      <figcaption class="zh">差距分两段：从原声到参考代码是表示和渲染的损失，从参考代码到模型写码是建模的损失。两个训练种子各训练 6,000 步，只统计两次都能解析的录音，逐句平均。样本与统计方式和第 02 节不同。错误率衡量内容是否保留，听感以试听为准。</figcaption>
+      <figcaption class="en">The gap has two parts: original → reference is the cost of representation and rendering; reference → model is the cost of modeling. Two training seeds, 6,000 steps each, averaged per clip over recordings both runs could parse. Sample and aggregation differ from section 02. Error rates measure content, not listening quality.</figcaption>
+    </figure>
+  </div>
+</div></section>
+
+<!-- 04 -->
+<section class="chapter" id="listen"><div class="wrap">
+  <header><span class="no">04</span>
+    <h2><span class="zh">改一个数字，声音真的只变那一处吗？</span><span class="en">Change one number. Does only that part change?</span></h2>
+    <p class="q"><span class="zh">选一条录音和一句要求，对照改前和改后。</span><span class="en">Pick a recording and a request, then compare before and after.</span></p>
+  </header>
+  <div class="body">
+    <div class="clips" role="tablist" id="clips"></div>
+    <div class="bench">
+      <ul class="requests" id="requests" role="listbox" aria-label="Edit requests"></ul>
+      <div>
+        <div class="chain" id="chain"></div>
+        <div class="diff" id="diff"></div>
+        <div class="deck" id="bench"></div>
+        <div class="deck-foot">
+          <div class="scope" role="group"><button type="button" data-scope="full"><span class="zh">整段</span><span class="en">Whole clip</span></button><button type="button" data-scope="focus"><span class="zh">只听改动附近</span><span class="en">Around the edit</span></button></div>
+          <button class="btn" type="button" id="abPlay"><i class="ic"></i><span class="zh">连续听改前、改后</span><span class="en">Before, then after</span></button>
+          <label class="loop"><input type="checkbox" id="loop"><span class="zh">循环</span><span class="en">Loop</span></label>
+          <button class="btn quiet" type="button" id="share"><span class="zh">复制这一例的链接</span><span class="en">Copy link</span></button>
+        </div>
+      </div>
+    </div>
+
+    <h3><span class="zh">两条录音、十二项编辑的实测</span><span class="en">Twelve edits, measured</span></h3>
+    <div class="tbl-scroll"><table class="tbl" id="measures"></table></div>
+    <p class="small zh">都和未编辑的重建比较。音高取目标笔画内 pYIN 可测帧的基频中位数之差，响度取均方电平差，停顿取插入点附近检测到的安静时长增量。点数字可回到那一项试听。</p>
+    <p class="small en">All relative to the unedited reconstruction. Pitch: difference of median pYIN F0 over voiced frames in the target stroke. Level: mean-square level difference. Pause: extra quiet time detected near the insertion point. Click a number to hear it.</p>
+
+    <div class="callout">
+      <p class="zh"><b>有一次没测到。</b>长句要在最响的一笔前加 250 毫秒静音，代码确实把后面的笔画推迟了 250 毫秒，检测器却没测到更长的安静间隔。<a href="?clip=2&amp;edit=pause-250&amp;range=focus#listen" data-go="1,5">听听这一处</a>。</p>
+      <p class="en"><b>One edit we couldn't measure.</b> In the long clip the code pushes everything after the loudest stroke back by 250 ms, yet the detector finds no extra quiet time. <a href="?clip=2&amp;edit=pause-250&amp;range=focus#listen" data-go="1,5">Hear it</a>.</p>
+    </div>
+
+    <div class="prose">
+      <p class="zh"><b>放大到开发集。</b>8 条英文和 8 条中文录音，每条 6 项编辑，96 项中 91 项测到了预期方向的变化：音高 30/32，响度 32/32，停顿 29/32。这里只统计方向。最初让文本模型直接填写位置时，96 次只有 49 次完全正确；改成让它写选择条件、由程序定位后，开发集上 24 句指令全部写对。对没见过的说法还没检验。</p>
+      <p class="en"><b>At dev-set scale.</b> 8 English and 8 Chinese recordings, 6 edits each: 91 of 96 moved in the requested direction (pitch 30/32, level 32/32, pause 29/32). This counts direction only. When the text model had to name positions directly, 49 of 96 were fully correct; once it writes a selection rule and a program locates the stroke, all 24 dev instructions came out right. Unseen phrasings remain untested.</p>
+      <p class="zh"><b>改完还是同一句话吗？</b>只看音高和停顿判断不了。另一组脚本插入停顿的实验里，停顿增量中位数达到 400 毫秒，词错误率也上升了 7.03 个百分点。内容保持还要单独检查。</p>
+      <p class="en"><b>Is it still the same sentence?</b> Pitch and pause readings can't tell. In a separate scripted-pause experiment the median pause grew by 400 ms, and WER rose by 7.03 points. Content preservation needs its own test.</p>
+    </div>
+  </div>
+</div></section>
+
+<!-- 05 -->
+<section class="chapter" id="beyond"><div class="wrap">
+  <header><span class="no">05</span>
+    <h2><span class="zh">不止改一笔</span><span class="en">Beyond one stroke</span></h2>
+    <p class="q"><span class="zh">能不能改语调、换音色、删掉一个声音事件？</span><span class="en">Can we change intonation, swap a voice, delete a sound event?</span></p>
+  </header>
+  <div class="body">
+    <h3 style="margin-top:0"><span class="zh">同一句话，换一种收尾</span><span class="en">One sentence, two endings</span></h3>
+    <p class="prose zh">只改长句最后三笔有声笔画的音高曲线。听最后一个词 “one”：句尾斜率分别变成每秒 +123 和 −110 赫兹，两次转写都保留了全部单词。在两个方向都可测的样本中，英文 11/14、中文 7/13 做出了一升一降。</p>
+    <p class="prose en">We change only the pitch curves of the long clip's last three voiced strokes. Listen to the final word, “one”: the ending slope becomes +123 and −110 Hz/s, and both transcripts keep every word. Among clips where both directions were measurable, 11/14 English and 7/13 Chinese produced one rise and one fall.</p>
+    <div class="deck" id="intonation"></div>
+
+    <div class="grid2">
+      <div>
+        <h4><span class="zh">删掉一个声音事件</span><span class="en">Delete a sound event</span></h4>
+        <div class="big"><span class="zh">38 笔 → 17 笔</span><span class="en">38 → 17 strokes</span></div>
+        <p class="zh">在短句中间拼进一段环境声，让模型听音写码，再删掉已知时间窗内的 21 笔，窗内电平降低 30.7 dB。事件和人声前后相接，没有测试重叠声源。</p>
+        <p class="en">We spliced an ambient sound into the short clip, had the model write code, then deleted the 21 strokes inside the known window. Level there fell by 30.7 dB. The sounds were consecutive; overlapping sources were not tested.</p>
+      </div>
+      <div>
+        <h4><span class="zh">换一个说话人的底盘</span><span class="en">Swap the speaker's base</span></h4>
+        <div class="big">SIM 0.555 → 0.655</div>
+        <p class="zh">替换全局底盘并平移平均音高。18 对英文录音中 17 对与目标说话人的相似度提高，平均词错误率也上升了 13.38 个百分点。</p>
+        <p class="en">We swap the global base and shift mean pitch. Similarity to the target speaker rose in 17 of 18 English pairs; mean WER also rose by 13.38 points.</p>
+      </div>
+    </div>
+    <p class="small zh" style="margin-top:16px">后两项目前只有实测统计，没有公开音频。</p>
+    <p class="small en" style="margin-top:16px">The last two are reported as measurements only; their audio is not published.</p>
+  </div>
+</div></section>
+
+<!-- 06 -->
+<section class="chapter" id="analysis"><div class="wrap">
+  <header><span class="no">06</span>
+    <h2><span class="zh">为什么按笔画，而不是按固定时钟？</span><span class="en">Why strokes instead of a fixed clock?</span></h2>
+    <p class="q"><span class="zh">同样的数据、同样的训练，只换代码的切法。</span><span class="en">Same data and training; only the way code is cut differs.</span></p>
+  </header>
+  <div class="body">
+    <p class="prose zh">声音笔画随声学变化分段：变化快的地方多写几笔，平稳处少写。对照组每 10 帧固定切一块。两套系统各用同样的 64,117 条录音，分别以两个种子训练 6,000 步，在同一批 250 条留出录音上比较。下表只比较四次运行都能解析的录音。</p>
+    <p class="prose en">Sound strokes split with the acoustics: more strokes where sound changes fast, fewer where it holds. The control cuts a block every 10 frames. Both systems train on the same 64,117 recordings, two seeds × 6,000 steps, and are compared on the same 250 held-out recordings, using only clips all four runs could parse.</p>
+    <div class="tbl-scroll"><table class="tbl">
+      <thead><tr><th><span class="zh">指标，越低越好</span><span class="en">Metric, lower is better</span></th><th class="num"><span class="zh">样本</span><span class="en">Clips</span></th><th class="num"><span class="zh">声音笔画</span><span class="en">Strokes</span></th><th class="num"><span class="zh">固定时钟</span><span class="en">Fixed clock</span></th><th class="num"><span class="zh">差值 [95% 区间]</span><span class="en">Δ [95% CI]</span></th></tr></thead>
+      <tbody>
+        <tr><td><span class="zh">英文词错误率</span><span class="en">English WER</span></td><td class="num">90/100</td><td class="num">15.64%</td><td class="num">14.77%</td><td class="num">−0.87 [−4.51, +2.52]</td></tr>
+        <tr><td><span class="zh">中文字错误率</span><span class="en">Chinese CER</span></td><td class="num">100/100</td><td class="num">18.48%</td><td class="num">21.37%</td><td class="num">+2.90 [+0.47, +5.30]</td></tr>
+        <tr><td><span class="zh">环境声 Mel-LSD</span><span class="en">Ambient Mel-LSD</span></td><td class="num">34/50</td><td class="num">19.19 dB</td><td class="num">8.17 dB</td><td class="num">−11.01 [−17.60, −5.53]</td></tr>
+      </tbody>
+    </table></div>
+    <p class="small zh">差值为固定时钟减声音笔画，正数表示笔画更好。先在每条录音内平均两个种子，再按录音重采样 10,000 次。</p>
+    <p class="small en">Δ is fixed clock minus strokes; positive favors strokes. Seeds are averaged within each clip, then clips are resampled 10,000 times.</p>
+    <div class="prose">
+      <p class="zh">结果并不一边倒。中文上笔画更好，英文在误差范围内持平；环境声上固定时钟的重建明显更接近原声，但它生成的 token 数是笔画的 2.39 倍。中文的优势也还不能全归给写码模型：两套系统的静音处理、全局音色和各自的渲染器也不同，直接渲染参考代码时就已相差 2.06 个百分点，扣除后差值为 +0.83，区间 [−2.07, +3.74]。</p>
+      <p class="en">The result is mixed. Strokes win on Chinese and tie on English within the interval. On ambient sound the fixed clock reconstructs much closer to the original, but it generates 2.39× as many tokens. Nor can the Chinese gain go to the model alone: the systems also differ in silence handling, global timbre and their separately trained renderers, and rendering the reference code already differs by 2.06 points. Subtracting that leaves +0.83 [−2.07, +3.74].</p>
+    </div>
+
+    <h3><span class="zh">已经说明了什么，还没说明什么</span><span class="en">What is shown, and what is not yet</span></h3>
+    <ul class="status">
+      <li><span class="ok"><span class="zh">已验证</span><span class="en">shown</span></span><span class="zh">现成语言模型沿用文本词表，听离线录音写出可解析、可渲染的声音代码</span><span class="en">An off-the-shelf language model, with its text vocabulary, writes parseable, renderable sound code from offline recordings</span></li>
+      <li><span class="ok"><span class="zh">已验证</span><span class="en">shown</span></span><span class="zh">改代码里的一个数字，渲染后在目标位置测到预期方向的变化（96 项中 91 项）</span><span class="en">Changing one number yields the requested change at the target (91 of 96)</span></li>
+      <li><span class="no"><span class="zh">待验证</span><span class="en">open</span></span><span class="zh">编辑后内容和其他部分是否保持不变，听感是否自然</span><span class="en">Whether edits leave content and everything else intact, and sound natural</span></li>
+      <li><span class="no"><span class="zh">待验证</span><span class="en">open</span></span><span class="zh">顺码续写：听完半句，沿原来的音色和语调写出后面的声音。这是明明能用信号处理算出代码、还要训练语言模型的原因：信号处理只能描述已经发生的声音</span><span class="en">Continuation: hear half a sentence and write the rest in the same voice and intonation. This is why we train a language model at all when signal processing can compute the code: analysis only describes sound that already happened</span></li>
+      <li><span class="no"><span class="zh">待验证</span><span class="en">open</span></span><span class="zh">写码能否反过来提升听觉理解</span><span class="en">Whether writing code improves listening comprehension</span></li>
+      <li><span class="no"><span class="zh">未覆盖</span><span class="en">not covered</span></span><span class="zh">同一时刻重叠的多个声源。SVG 有图层，声音笔画还没有，计划中的 <code>&lt;layer&gt;</code> 留给后续</span><span class="en">Overlapping sources. SVG has layers; sound strokes don't yet. A <code>&lt;layer&gt;</code> extension is planned</span></li>
+    </ul>
+  </div>
+</div></section>
+</main>
+
+<footer><div class="wrap">
+  <p class="zh">原始录音来自 LibriSpeech test-clean（V. Panayotov、G. Chen、D. Povey、S. Khudanpur），录音编号 1089-134691-0003 与 1188-133604-0014，CC BY 4.0 许可，重采样到 24 kHz。重建与编辑音频由 SoundStroke 预先渲染，页面不做实时推理。展示结果只代表所选样例和文中注明的评测集。</p>
+  <p class="en">Recordings from LibriSpeech test-clean (V. Panayotov, G. Chen, D. Povey, S. Khudanpur), IDs 1089-134691-0003 and 1188-133604-0014, CC BY 4.0, resampled to 24 kHz. Reconstructions and edits were pre-rendered by SoundStroke; the page runs no inference. Results describe the shown examples and the stated evaluation sets only.</p>
+  <p><a href="https://github.com/waterdrop26651/soundstroke-demo">GitHub</a> · <a href="https://unlimited-svg.github.io/">Unlimited SVG</a></p>
+</div></footer>
 </body>
 </html>

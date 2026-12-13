@@ -1,23 +1,27 @@
 # SoundStroke · 绘声
 
-**[打开互动试听](https://waterdrop26651.github.io/soundstroke-demo/)　·　[English demo](https://waterdrop26651.github.io/soundstroke-demo/?lang=en)**
+**[打开演示](https://waterdrop26651.github.io/soundstroke-demo/)　·　[English](https://waterdrop26651.github.io/soundstroke-demo/?lang=en)**
 
-SoundStroke 是一套听音写码系统。Qwen3-Omni 的 AuT 音频编码器每次处理一秒录音，经过两层投影，Qwen3-1.7B 用原有的文本词表写出声音笔画。我们用同一个冻结的音频渲染器（Flow Matching 和 Vocos）把改前和改后的代码合成声音。
+语言模型能不能像写 SVG 一样写声音？SoundStroke 让音频语言模型听一段录音，用原有的文本词表写出一行行声音笔画，再由冻结的音频渲染器把代码还原成声音。改其中一个数字，只有对应的那一小段声音跟着变。
 
-[在模型原理区拖动进度条](https://waterdrop26651.github.io/soundstroke-demo/#model)，可以同时看原始录音、Qwen3-1.7B 写出的代码和重建波形。动画回放已有结果，播放速度仅用于演示。
+页面按读者的问题排列：
 
-同一句 “The university.”，模型写成了 11 笔声音。[先听第 3 笔](https://waterdrop26651.github.io/soundstroke-demo/?clip=1&edit=pitch-up&range=focus#listen)，点「连续听改前和改后」。我们把这一笔的平均音高从 116 Hz 改成 146 Hz，再用同一个音频渲染器合成。在这 0.20 秒里，实测基频中位数升高了 28.5 Hz。
+| 章节 | 回答什么 |
+|---|---|
+| 开头 | 同一段录音的三种写法：转写、逐帧频谱、声音笔画 |
+| [01 音频版 SVG](https://waterdrop26651.github.io/soundstroke-demo/#model) | 和看图写 SVG 的对应关系，我们多做的表示与渲染两层，模型组成与原始输出 |
+| [02 表示](https://waterdrop26651.github.io/soundstroke-demo/#method) | 参考代码怎么算出来，逐级简化丢了多少信息 |
+| [03 重建](https://waterdrop26651.github.io/soundstroke-demo/#reconstruction) | 原声、参考代码重建、模型写码重建的试听与差距 |
+| [04 编辑](https://waterdrop26651.github.io/soundstroke-demo/?clip=1&edit=pitch-up&range=focus#listen) | 一句要求如何变成一处代码改动，改前改后试听与实测 |
+| [05 进阶编辑](https://waterdrop26651.github.io/soundstroke-demo/#beyond) | 改句尾语调、删除声音事件、换说话人底盘 |
+| [06 分析](https://waterdrop26651.github.io/soundstroke-demo/#analysis) | 声音笔画与固定时钟的配对比较，已验证和待验证的部分 |
 
-两条英文录音各有六种编辑。独立的文本模型 Qwen3-4B-Instruct-2507 把指令转成选择条件和操作，程序再定位、修改对应的笔画。选一句指令，可以对照原声、未编辑重建与编辑后的声音，查看改动的代码和实际测量值。所有音频均已预先渲染。[长句的一个例子](https://waterdrop26651.github.io/soundstroke-demo/?clip=2&edit=pause-250&range=focus#listen)里，代码后移了 250 毫秒，检测器却没有测到更长的安静间隔。
+所有音频都已预先渲染，页面不做推理。
 
 ## 本地预览
 
-这是一个静态网站。用任意静态 HTTP 服务打开仓库根目录即可试听。浏览器通过相对路径加载音频、数据和字体，无需构建或模型推理服务。
+静态网站，无需构建。用任意静态 HTTP 服务打开仓库根目录即可，例如 `python3 -m http.server`。`site.js` 读取 `examples.js`（两条录音的代码、编辑和波形峰值）与 `takes.js`（重建与语调试听），`spectrogram.png` 是第一条录音按 Vocos 前端（24 kHz、n_fft 1024、hop 256、100 个 Mel 频带）计算的对数 Mel 频谱。
 
 ## 素材和许可
 
-两条录音来自 V. Panayotov、G. Chen、D. Povey 和 S. Khudanpur 的 [LibriSpeech 语料库](https://www.openslr.org/12/)（test-clean，录音编号 `1089-134691-0003` 与 `1188-133604-0014`），使用 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 许可。原声重采样至 24 kHz。SoundStroke 根据这些录音生成声音代码、重建音频和改变音高、响度或停顿后的版本。
-
-本地字体 [Instrument Serif](fonts/Instrument-Serif-OFL.txt) 与 [Manrope](fonts/Manrope-OFL.txt) 均采用 SIL Open Font License 1.1。
-
-[声音表示](https://waterdrop26651.github.io/soundstroke-demo/#method)展示逐步简化声学特征的影响。[重建对照](https://waterdrop26651.github.io/soundstroke-demo/#reconstruction)使用同次评测的原声、参考代码重建与模型重建。[进阶编辑](https://waterdrop26651.github.io/soundstroke-demo/#beyond)可以试听长句的两种句尾走向。新增音频均取自上述两条录音，重建和编辑台使用各自实验导出的波形。
+两条录音来自 V. Panayotov、G. Chen、D. Povey 和 S. Khudanpur 的 [LibriSpeech 语料库](https://www.openslr.org/12/)（test-clean，录音编号 `1089-134691-0003` 与 `1188-133604-0014`），使用 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 许可。原声重采样至 24 kHz。SoundStroke 根据这些录音生成声音代码、重建音频和编辑后的版本。
