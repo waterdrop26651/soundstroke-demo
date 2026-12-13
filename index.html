@@ -8,17 +8,18 @@
 <meta property="og:title" content="SoundStroke · 绘声">
 <meta property="og:description" content="What if language models could write sound the way they write SVG?">
 <meta property="og:type" content="website">
-<meta property="og:image" content="https://waterdrop26651.github.io/soundstroke-demo/cover.png?v=3">
+<meta property="og:image" content="https://waterdrop26651.github.io/soundstroke-demo/cover.png?v=4">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:url" content="https://waterdrop26651.github.io/soundstroke-demo/">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/svg+xml" href="./mark.svg">
-<link rel="stylesheet" href="./site.css?v=1">
+<link rel="stylesheet" href="./site.css?v=2">
 <script>if (new URLSearchParams(location.search).get('lang') === 'en') document.documentElement.classList.add('en');</script>
 <script defer src="./examples.js"></script>
+<script defer src="./hero.js"></script>
 <script defer src="./takes.js"></script>
-<script defer src="./site.js?v=1"></script>
+<script defer src="./site.js?v=2"></script>
 </head>
 <body>
 <a class="sr" href="#listen"><span class="zh">跳到试听</span><span class="en">Skip to listening</span></a>
@@ -50,18 +51,18 @@
     <div class="readings">
       <div class="reading">
         <div class="what"><span class="zh">文字转写</span><span class="en">Transcript</span><span class="zh">说了什么</span><span class="en">what was said</span></div>
-        <div class="lane text"><div class="said" style="left:26%">“The university.”</div><div class="head"></div></div>
-        <div class="count"><span class="zh">2 个词</span><span class="en">2 words</span></div>
+        <div class="lane text"><div class="said" style="left:6%">“The rest of you, off a Viking! He had three ships.”</div><div class="head"></div></div>
+        <div class="count"><span class="zh">10 个词</span><span class="en">10 words</span></div>
       </div>
       <div class="reading">
         <div class="what"><span class="zh">逐帧频谱</span><span class="en">Frame-by-frame spectrum</span><span class="zh">固定时钟，每 10.7 ms 一列</span><span class="en">one column every 10.7 ms</span></div>
-        <div class="lane"><img class="spec" src="./spectrogram.png" alt="" width="204" height="100"><div class="head"></div></div>
-        <div class="count">204 × 100<span class="zh">个浮点数</span><span class="en">floats</span></div>
+        <div class="lane"><img class="spec" src="./spectrogram.png" alt="" width="326" height="100"><div class="head"></div></div>
+        <div class="count">326 × 100<span class="zh">个浮点数</span><span class="en">floats</span></div>
       </div>
       <div class="reading">
         <div class="what"><span class="zh">声音笔画</span><span class="en">Sound strokes</span><span class="zh">模型写出的代码，点一笔试听</span><span class="en">written by the model; click to hear one</span></div>
-        <div class="lane strokes"><svg id="roll" role="group" aria-label="11 strokes"></svg><div class="head"></div></div>
-        <div class="count">11 <span class="zh">笔</span><span class="en">strokes</span></div>
+        <div class="lane strokes"><svg id="roll" role="group" aria-label="31 strokes"></svg><div class="head"></div></div>
+        <div class="count">31 <span class="zh">笔</span><span class="en">strokes</span></div>
       </div>
       <div class="axis"><div></div><div class="ticks" id="ticks"></div><div></div></div>
     </div>
@@ -75,8 +76,8 @@
         <button class="btn quiet" type="button" id="playStroke"><i class="ic"></i><span class="zh">只听这一笔</span><span class="en">Just this stroke</span></button>
       </div>
     </div>
-    <figcaption class="zh"><b>同一段 2.175 秒的录音，三种写法。</b>转写只留下说了什么，音高、时长和语气都不在里面。逐帧频谱保留了声音，但每列一百个数，没法读，想改第 3 笔这 0.2 秒，就要动大约 19 列、近 1,900 个数。声音笔画按声音的变化分段，每笔记下起止时间、响度、音高走势和频谱包络，单位是 10 毫秒、分贝和赫兹。曲线高度表示代码里的音高，斜线阴影是听不出稳定音高的笔画。录音来自 LibriSpeech test-clean。</figcaption>
-    <figcaption class="en"><b>One 2.175-second recording, three ways to write it down.</b> A transcript keeps the words and drops pitch, timing and tone. A frame-by-frame spectrum keeps the sound, but each column holds a hundred numbers; editing the 0.2 s of stroke 3 means touching about 19 columns and nearly 1,900 values. Sound strokes split where the sound changes. Each stroke records onset, duration, level, pitch contour and spectral envelope in 10 ms ticks, dB and Hz. Curve height is the pitch written in the code; hatched strokes have no stable pitch. Recording from LibriSpeech test-clean.</figcaption>
+    <figcaption class="zh"><b>同一段 3.47 秒的录音，三种写法。</b>转写只留下说了什么，感叹的语气、句中的停顿和音高起伏都不在里面。逐帧频谱保留了声音，但每列一百个数，没法读；想改高亮的第 26 笔这 0.15 秒，就要动大约 14 列、约 1,400 个数。声音笔画按声音的变化分段，每笔记下起止时间、响度、音高走势和频谱包络，单位是 10 毫秒、分贝和赫兹。1.72 到 1.97 秒之间的停顿一笔不写。曲线高度表示代码里的音高，斜线阴影是听不出稳定音高的笔画。录音来自 LibriSpeech test-clean。</figcaption>
+    <figcaption class="en"><b>One 3.47-second recording, three ways to write it down.</b> A transcript keeps the words and drops the exclamation, the pause and the pitch movement. A frame-by-frame spectrum keeps the sound, but each column holds a hundred numbers; editing the 0.15 s of the highlighted stroke 26 means touching about 14 columns and some 1,400 values. Sound strokes split where the sound changes. Each stroke records onset, duration, level, pitch contour and spectral envelope in 10 ms ticks, dB and Hz. The pause from 1.72 to 1.97 s takes no strokes at all. Curve height is the pitch written in the code; hatched strokes have no stable pitch. Recording from LibriSpeech test-clean.</figcaption>
   </figure>
 </div>
 
@@ -94,7 +95,7 @@
     <div class="tbl-scroll"><table class="tbl">
       <thead><tr><th></th><th><span class="zh">看图写 SVG</span><span class="en">Image → SVG</span></th><th class="ours">SoundStroke</th></tr></thead>
       <tbody>
-        <tr><th><span class="zh">自然语言描述</span><span class="en">Natural-language summary</span></th><td><span class="zh">图像描述：“一辆红色汽车”</span><span class="en">Caption: “a red car”</span></td><td><span class="zh">转写：“The university.”</span><span class="en">Transcript: “The university.”</span></td></tr>
+        <tr><th><span class="zh">自然语言描述</span><span class="en">Natural-language summary</span></th><td><span class="zh">图像描述：“一辆红色汽车”</span><span class="en">Caption: “a red car”</span></td><td><span class="zh">转写：“…off a Viking!”</span><span class="en">Transcript: “…off a Viking!”</span></td></tr>
         <tr><th><span class="zh">基本单元</span><span class="en">Unit</span></th><td><code>&lt;path&gt;</code></td><td><code>&lt;stroke&gt;</code></td></tr>
         <tr><th><span class="zh">参数</span><span class="en">Parameters</span></th><td><span class="zh">坐标、曲率、颜色</span><span class="en">coordinates, curvature, color</span></td><td><span class="zh">时间、音高、响度、频谱包络</span><span class="en">time, pitch, level, spectral envelope</span></td></tr>
         <tr><th><span class="zh">谁来写</span><span class="en">Written by</span></th><td><span class="zh">视觉语言模型</span><span class="en">vision-language model</span></td><td><span class="zh">音频语言模型，沿用文本词表</span><span class="en">audio language model, text vocabulary</span></td></tr>
@@ -139,8 +140,8 @@
     </dl>
 
     <h3><span class="zh">模型原文</span><span class="en">The model's raw output</span></h3>
-    <p class="prose zh">这是模型听 “The university.” 写出的全部文字，按秒分成三块。<code>D</code> 行是整段共用的全局底盘（底噪和音色），之后每行一笔：时长、响度、音高、频谱包络。<code>@57</code> 表示从 0.57 秒起笔，<code>_</code> 表示没有稳定音高。高亮的是第 3 笔。</p>
-    <p class="prose en">This is everything the model wrote for “The university.”, in three one-second blocks. The <code>D</code> line is the global base shared by the whole clip (noise floor and timbre). Each following line is one stroke: duration, level, pitch and spectral envelope. <code>@57</code> starts a stroke at 0.57 s; <code>_</code> marks no stable pitch. Stroke 3 is highlighted.</p>
+    <p class="prose zh">这是模型听这段录音写出的全部文字，每秒一块，共四块。<code>D</code> 行是整段共用的全局底盘（底噪和音色），之后每行一笔：时长、响度、音高、频谱包络。<code>@22</code> 表示从 0.22 秒起笔，<code>_</code> 表示没有稳定音高。高亮的是第 26 笔。</p>
+    <p class="prose en">This is everything the model wrote for this recording, one block per second, four blocks in all. The <code>D</code> line is the global base shared by the whole clip (noise floor and timbre). Each following line is one stroke: duration, level, pitch and spectral envelope. <code>@22</code> starts a stroke at 0.22 s; <code>_</code> marks no stable pitch. Stroke 26 is highlighted.</p>
     <pre class="raw" id="raw"></pre>
   </div>
 </div></section>
@@ -173,8 +174,8 @@
     <p class="q"><span class="zh">把信号处理算出的代码和模型写出的代码交给同一台渲染器。</span><span class="en">Same frozen renderer, two sources of code.</span></p>
   </header>
   <div class="body">
-    <p class="prose zh">同一句 “The university.”，信号处理算出 14 笔，模型听完写出 11 笔。先听原声，再听两次重建。</p>
-    <p class="prose en">For “The university.” signal processing computes 14 strokes and the model writes 11. Listen to the recording, then both reconstructions.</p>
+    <p class="prose zh">还是开头那句话。信号处理算出 32 笔，模型听完写出 31 笔，两份代码交给同一台冻结的渲染器。三段音频的自动转写都和原文一致，和原声的说话人相似度分别是 0.968 和 0.959。</p>
+    <p class="prose en">The same sentence as above. Signal processing computes 32 strokes and the model writes 31; both go through the same frozen renderer. All three transcribe word for word, and speaker similarity to the original is 0.968 and 0.959.</p>
     <div class="deck" id="rebuild"></div>
     <figure>
       <div class="bars">
@@ -308,8 +309,8 @@
 </main>
 
 <footer><div class="wrap">
-  <p class="zh">原始录音来自 LibriSpeech test-clean（V. Panayotov、G. Chen、D. Povey、S. Khudanpur），录音编号 1089-134691-0003 与 1188-133604-0014，CC BY 4.0 许可，重采样到 24 kHz。重建与编辑音频由 SoundStroke 预先渲染，页面不做实时推理。展示结果只代表所选样例和文中注明的评测集。</p>
-  <p class="en">Recordings from LibriSpeech test-clean (V. Panayotov, G. Chen, D. Povey, S. Khudanpur), IDs 1089-134691-0003 and 1188-133604-0014, CC BY 4.0, resampled to 24 kHz. Reconstructions and edits were pre-rendered by SoundStroke; the page runs no inference. Results describe the shown examples and the stated evaluation sets only.</p>
+  <p class="zh">原始录音来自 LibriSpeech test-clean（V. Panayotov、G. Chen、D. Povey、S. Khudanpur），录音编号 5142-33396-0003、1089-134691-0003 与 1188-133604-0014，CC BY 4.0 许可，重采样到 24 kHz。重建与编辑音频由 SoundStroke 预先渲染，页面不做实时推理。展示结果只代表所选样例和文中注明的评测集。</p>
+  <p class="en">Recordings from LibriSpeech test-clean (V. Panayotov, G. Chen, D. Povey, S. Khudanpur), IDs 5142-33396-0003, 1089-134691-0003 and 1188-133604-0014, CC BY 4.0, resampled to 24 kHz. Reconstructions and edits were pre-rendered by SoundStroke; the page runs no inference. Results describe the shown examples and the stated evaluation sets only.</p>
   <p><a href="https://github.com/waterdrop26651/soundstroke-demo">GitHub</a> · <a href="https://unlimited-svg.github.io/">Unlimited SVG</a></p>
 </div></footer>
 </body>

@@ -131,9 +131,10 @@
   const color = name => C().getPropertyValue(name).trim();
 
   // ---------------------------------------------------------------- opening figure
-  const hero = E[0];
+  const hero = HERO; // top-level const from hero.js
   const heroStrokes = hero.xml.split('\n').slice(1).map(parseStroke);
-  let picked = 2;
+  const featured = 25; // stroke 26: the largest pitch rise in the clip
+  let picked = featured;
 
   function parseStroke(line) {
     const a = {};
@@ -146,7 +147,7 @@
   function drawRoll() {
     const svg = $('roll'), W = svg.clientWidth || 800, H = svg.clientHeight || 120;
     const D = hero.original.duration, top = 16, bottom = H - 4;
-    const lo = Math.log(70), hi = Math.log(150);
+    const lo = Math.log(100), hi = Math.log(340);
     const y = f => bottom - (Math.log(f) - lo) / (hi - lo) * (bottom - top);
     let s = `<defs><pattern id="hatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="5" height="5" fill="${color('--rule-2')}"/><line x1="0" y1="0" x2="0" y2="5" stroke="${color('--rule')}" stroke-width="2"/></pattern></defs>`;
     heroStrokes.forEach((st, i) => {
@@ -160,7 +161,7 @@
       s += `<g class="stroke-rect${st.pitch ? '' : ' unv'}${i === picked ? ' on' : ''}" data-i="${i}" tabindex="0" role="button" aria-label="${t('第', 'Stroke ')}${i + 1}${t(' 笔', '')}">
         <rect class="body" x="${(x0 + .5).toFixed(1)}" y="${top}" width="${Math.max(1, x1 - x0 - 1).toFixed(1)}" height="${bottom - top}"/>${path}
         <rect class="hit" x="${x0.toFixed(1)}" y="0" width="${(x1 - x0).toFixed(1)}" height="${H}"/></g>`;
-      if (x1 - x0 > 9 || i === picked) s += `<text class="stroke-num${i === picked ? ' on' : ''}" x="${((x0 + x1) / 2).toFixed(1)}" y="11">${i + 1}</text>`;
+      if (x1 - x0 > 16 || i === picked) s += `<text class="stroke-num${i === picked ? ' on' : ''}" x="${((x0 + x1) / 2).toFixed(1)}" y="11">${i + 1}</text>`;
     });
     svg.innerHTML = s;
     svg.querySelectorAll('.stroke-rect').forEach(g => {
@@ -169,7 +170,7 @@
       g.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } };
     });
     const ticks = $('ticks');
-    ticks.innerHTML = [0, .5, 1, 1.5, 2].map(v => `<span style="left:${v / D * 100}%">${v.toFixed(1)} s</span>`).join('');
+    ticks.innerHTML = (W < 520 ? [0, 1, 2, 3] : [0, .5, 1, 1.5, 2, 2.5, 3]).map(v => `<span style="left:${v / D * 100}%">${v.toFixed(1)} s</span>`).join('');
   }
 
   function pick(i) { picked = i; drawRoll(); showStroke(); }
@@ -177,15 +178,15 @@
   function showStroke() {
     const st = heroStrokes[picked];
     const code = st.line.replace(/(\w+)="([^"]*)"/g, (_, k, v) =>
-      `<span class="k">${k}=</span>"<span class="${k === 'pitch' && picked === 2 ? 'hot' : 'v'}">${esc(v)}</span>"`);
+      `<span class="k">${k}=</span>"<span class="${k === 'pitch' && st.pitch ? 'hot' : 'v'}">${esc(v)}</span>"`);
     $('strokeCode').innerHTML = code.replace(/^<stroke/, '&lt;stroke').replace(/\/>$/, '/&gt;');
     const s0 = st.at / 100, s1 = (st.at + st.dur) / 100;
     let note = t(`第 ${picked + 1} 笔 · ${s0.toFixed(2)}–${s1.toFixed(2)} 秒 · 平均电平 ${st.vol[0]} dB`,
       `Stroke ${picked + 1} · ${s0.toFixed(2)}–${s1.toFixed(2)} s · mean level ${st.vol[0]} dB`);
     if (st.pitch) note += t(` · 平均音高 ${st.pitch[0]} Hz，首尾 ${fmt(st.pitch[1] || 0, 'Hz')}`, ` · mean pitch ${st.pitch[0]} Hz, start-to-end ${fmt(st.pitch[1] || 0, 'Hz')}`);
     else note += t(' · 无稳定音高', ' · no stable pitch');
-    if (picked === 2) note += t('。把 116 改成 146，渲染后实测音高升高 28.5 Hz，<a href="?clip=1&edit=pitch-up&range=focus#listen" data-go="0,0">去听改前改后</a>。',
-      '. Change 116 to 146 and the rendered pitch rises by 28.5 Hz. <a href="?clip=1&edit=pitch-up&range=focus#listen" data-go="0,0">Hear before and after</a>.');
+    if (st.pitch) note += t('。音高就写在 <code>pitch</code> 里，要改它只需改一个数，<a href="#listen">第 04 节</a>可以听改前改后。',
+      '. Pitch lives in <code>pitch</code>; changing it means changing one number. <a href="#listen">Section 04</a> lets you hear before and after.');
     $('strokeNote').innerHTML = note;
   }
 
@@ -204,7 +205,7 @@
     $('raw').innerHTML = hero.raw.split('\n').map(line => {
       if (line.startsWith('#') || line.startsWith('D ')) return `<span class="c">${esc(line)}</span>`;
       n++;
-      return n === 3 ? `<span class="hot">${esc(line)}</span>` : esc(line);
+      return n === featured + 1 ? `<span class="hot">${esc(line)}</span>` : esc(line);
     }).join('\n');
   })();
 
@@ -231,8 +232,8 @@
   function staticDecks() {
     deck($('rebuild'), [
       { track: hero.original, label: t('原声', 'Original'), sub: 'LibriSpeech', color: color('--orig') },
-      { track: T.reference, label: t('参考代码重建', 'From reference code'), sub: t('信号处理 · 14 笔', 'signal processing · 14 strokes'), color: color('--ref') },
-      { track: T.prediction, label: t('模型写码重建', 'From model code'), sub: t('Qwen3-1.7B · 11 笔', 'Qwen3-1.7B · 11 strokes'), color: color('--model') }
+      { track: hero.reference, label: t('参考代码重建', 'From reference code'), sub: t(`信号处理 · ${hero.strokes_gt} 笔`, `signal processing · ${hero.strokes_gt} strokes`), color: color('--ref') },
+      { track: hero.prediction, label: t('模型写码重建', 'From model code'), sub: t(`Qwen3-1.7B · ${heroStrokes.length} 笔`, `Qwen3-1.7B · ${heroStrokes.length} strokes`), color: color('--model') }
     ]);
     const D = T.ending.duration, tail = [3.2, D];
     deck($('intonation'), [
@@ -252,7 +253,7 @@
     'pause-250': 'Add a 250 ms pause before the loudest stroke.'
   };
   const short = { 'pitch-up': ['升调', 'Pitch up'], 'pitch-down': ['降调', 'Pitch down'], 'softer': ['调轻', 'Softer'], 'louder': ['调响', 'Louder'], 'pause-400': ['停 400 ms', 'Pause 400 ms'], 'pause-250': ['停 250 ms', 'Pause 250 ms'] };
-  const state = { clip: 0, edit: 0, scope: 'focus' };
+  const state = { clip: 1, edit: 0, scope: 'focus' };
   {
     const c = +params.get('clip');
     if (c >= 1 && c <= E.length) state.clip = c - 1;

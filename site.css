@@ -82,7 +82,7 @@ figcaption b { color: var(--ink-2); font-weight: 600; }
 .reading .count span { display: block; color: var(--muted); font-size: 11.5px; }
 .lane { position: relative; height: 64px; }
 .lane.text { height: 40px; }
-.lane .said { position: absolute; top: 50%; transform: translateY(-50%); font-family: var(--serif); font-size: 22px; font-style: italic; white-space: nowrap; }
+.lane .said { position: absolute; top: 50%; transform: translateY(-50%); font-family: var(--serif); font-size: clamp(13px, 2vw, 21px); font-style: italic; white-space: nowrap; }
 .lane img.spec { width: 100%; height: 100%; display: block; image-rendering: pixelated; }
 :root[data-theme="dark"] .lane img.spec { filter: invert(1) hue-rotate(180deg); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .lane img.spec { filter: invert(.92); } }
