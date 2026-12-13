@@ -24,7 +24,9 @@
   <script defer src="./art.js?v=2"></script>
   <script defer src="./replay.js?v=2"></script>
   <script defer src="./player.js"></script>
-  <script defer src="./app.js?v=2"></script>
+  <link rel="stylesheet" href="./study.css">
+  <script defer src="./takes.js"></script>
+  <script defer src="./app.js?v=3"></script>
 </head>
 <body id="top">
 <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
@@ -51,9 +53,10 @@
     </svg>SoundStroke</a>
     <nav>
       <a href="#model" data-en="Model">模型原理</a>
-      <a href="#listen" data-en="Listen">互动试听</a>
-      <a href="#method" data-en="Strokes">声音笔画</a>
-      <a href="#findings" data-en="Results">实测结果</a>
+      <a href="#method" data-en="Code">声音表示</a>
+      <a href="#reconstruction" data-en="Rebuild">重建对照</a>
+      <a href="#listen" data-en="Edit">互动试听</a>
+      <a href="#beyond" data-en="Beyond">进阶编辑</a>
     </nav>
     <div class="tools">
       <button id="language" aria-label="Switch to English" type="button">EN</button>
@@ -158,15 +161,44 @@
         </div>
       </div>
     </div>
-    <details class="about model-more">
+    <details open class="about model-more">
       <summary><span data-en="Where do the training targets come from?">模型从哪里学到声音代码？</span><svg class="icon" aria-hidden="true"><use href="#chevron"/></svg></summary>
       <div><p data-en="Fourier and cepstral analysis split each recording into strokes where its spectrum changes sharply. This produces reference code without transcripts or a learned encoder. We train the renderer separately on that code, freeze it, and train the audio language model to predict the code from recordings.">我们用傅里叶变换和倒谱分析处理单轨录音，在频谱变化明显的地方分笔，算出参考代码。这个过程无需转写，也没有学习参数。音频渲染器先在参考代码上单独训练并冻结。听音写码模型再学习从录音预测参考代码。</p>
       <p data-en="The first block includes acoustic statistics for the entire recording. These examples are offline. The replay shows output order, not inference speed.">第一块的全局底盘包含整段录音的声学统计量。这里展示的是离线样例，回放速度仅用于演示写码顺序。</p></div>
     </details>
   </section>
 
+  <section class="wrap chapter method" id="method" aria-labelledby="method-title">
+    <div class="sec-line"><span class="number">02</span><span class="tag">REPRESENTATION</span><span class="rule"></span></div>
+    <div class="method-layout">
+      <div class="method-copy">
+        <h2 id="method-title" data-en="How does sound become code?">声音怎么写成代码？</h2>
+        <p class="hint" data-en="Fourier and cepstral analysis estimate pitch, level and spectral shape. Changes in voicing or spectrum mark stroke boundaries. Integers describe each curve. Timbre and background level are shared across strokes.">先用短时傅里叶变换和倒谱分析估计音高、响度与频谱包络。遇到清浊切换或频谱突变就分笔，用几组整数记录每笔内的变化。整段音色和底噪写进全局底盘。</p><p data-en="One stroke covers a short span of sound. Even within a single word, a vowel can give way to an unvoiced consonant. The model can describe the change with separate strokes.">每一笔记录一小段连续的声音。一个词里，有音高的元音和听不出稳定音高的辅音可以分别写成几笔。</p>
+        <p data-en="Select a stroke to hear it in context. The third stroke starts at 0.82 s and lasts 0.20 s. Its pitch field starts with 116, the mean pitch in hertz.">选中任意一笔，听听它在句子里的位置。第 3 笔从 0.82 秒开始，持续 0.20 秒。音高一栏的第一个数 116 表示平均音高，单位是赫兹。</p>
+      </div>
+      <div class="inspector">
+        <div class="ink-head"><strong lang="en">“The university.”</strong><button id="inspect-play" class="round" type="button"><svg class="icon" aria-hidden="true"><use href="#play"/></svg></button></div>
+        <div class="inspect-audio"><div id="original-strip" aria-hidden="true"></div><i id="inspect-head"></i></div>
+        <div id="strokes" role="group" aria-label="11 strokes"></div>
+        <div id="inspect-line"><span id="stroke-num"></span><span class="mono" id="stroke-t"></span></div>
+        <div id="fields"></div>
+        <p id="pitch-note"></p>
+      </div>
+    </div>
+    <div class="stroke-legend" data-en="In the parsed code, at and dur give the onset and duration in 10 ms ticks. The first numbers in pitch and vol give mean pitch in hertz and level in decibels.">解析后的代码里，at 表示起点，dur 表示时长，单位都是 10 毫秒。pitch 和 vol 的第一个数分别表示平均音高（赫兹）和电平（分贝）。</div>
+  <h3 class="subhead" data-en="What gets lost when we fit strokes?">把连续声音压成笔画，丢了多少信息？</h3><p class="hint" data-en="On a separate set of 100 English clips we progressively simplify the acoustic features, keeping the renderer fixed. Lower corpus word error rate is better.">在独立的 100 条英文录音上，我们逐步简化声学特征，交给同一台音频渲染器。图中是整组词错误率，越低越好。</p><div class="measures"><div class="metric"><span class="" data-en="Frame features">逐帧特征</span><div><i style="width:46.50%"></i></div><b>1.86%</b></div>
+<div class="metric"><span class="" data-en="Silence gate">静音门控</span><div><i style="width:46.50%"></i></div><b>1.86%</b></div>
+<div class="metric"><span class="" data-en="Fit curves">分段拟合</span><div><i style="width:74.02%"></i></div><b>2.96%</b></div>
+<div class="metric"><span class="" data-en="Voicing">逐笔清浊</span><div><i style="width:76.15%"></i></div><b>3.05%</b></div>
+<div class="metric"><span class="" data-en="Round time">时间取整</span><div><i style="width:76.15%"></i></div><b>3.05%</b></div>
+<div class="metric"><span class="" data-en="Integer code">整数参考代码</span><div><i style="width:82.47%"></i></div><b>3.30%</b></div></div><p class="hint" data-en="Fitting curves costs 1.10 percentage points, the largest change. Each resulting stroke can now be edited independently.">最大的变化出现在分段拟合，词错误率增加了 1.10 个百分点。这一步换来了可以单独修改的声音笔画。</p></section>
+<section class="wrap chapter study" id="reconstruction"><div class="sec-line"><span class="number">03</span><span class="tag">RECONSTRUCTION</span><span class="rule"></span></div><h2 class="" data-en="How close is the model?">模型离参考代码还有多远？</h2><p class="hint" data-en="For “The university.” signal processing gives 14 strokes and the model writes 11. Listen to the recording and both versions through the same frozen renderer.">同一句 “The university.”，信号处理算出 14 笔，模型写出 11 笔。把两份代码交给同一个冻结的音频渲染器。先听原声，再听两次重建。</p><div class="studio deck" id="rebuild"></div><h3 class="subhead" data-en="What if every stroke were correct?">写对每一笔，会得到怎样的声音？</h3><p class="hint" data-en="Exact code prediction reproduces the reference under identical rendering conditions. We use automatic transcription to check how much speech content survives. Compare original, reference and prediction.">在相同渲染条件下，完全写对代码就能复现参考重建。下图用自动转写检查内容保留，三组读数分别来自原声、参考重建和模型重建。</p><div class="duet"><div><h3 class="" data-en="English WER · 91/100">英文词错误率 · 91/100</h3><div class="measures"><div class="metric"><span class="" data-en="Original">原声</span><div><i style="width:17.30%"></i></div><b>3.46%</b></div>
+<div class="metric"><span class="" data-en="Reference">参考代码</span><div><i style="width:40.75%"></i></div><b>8.15%</b></div>
+<div class="metric"><span class="" data-en="Model">模型写码</span><div><i style="width:77.35%"></i></div><b>15.47%</b></div></div><strong class="" data-en="+7.32 percentage points">写码额外增加 7.32 个百分点</strong></div><div><h3 class="" data-en="Chinese CER · 100/100">中文字错误率 · 100/100</h3><div class="measures"><div class="metric"><span class="" data-en="Original">原声</span><div><i style="width:32.05%"></i></div><b>6.41%</b></div>
+<div class="metric"><span class="" data-en="Reference">参考代码</span><div><i style="width:59.25%"></i></div><b>11.85%</b></div>
+<div class="metric"><span class="" data-en="Model">模型写码</span><div><i style="width:92.40%"></i></div><b>18.48%</b></div></div><strong class="" data-en="+6.63 percentage points">写码额外增加 6.63 个百分点</strong></div></div><p class="hint" data-en="Two training seeds, 6,000 steps each. We average per clip across recordings parsed in both runs. The previous section uses a different sample and aggregation. Transcription scores measure content, not listening quality.">两个训练种子各训练 6,000 步。只在两次都能解析的录音上逐句求平均。与上节使用不同的样本和统计方式。错误率衡量转写内容，听感请以试听为准。</p><h3 class="" data-en="Why learn a code we can calculate?">能算出代码，为什么还要学？</h3><p class="hint" data-en="Direct analysis works better for reconstructing a complete recording. Our longer-term question is whether a model can continue a partial utterance in the same voice and intonation. That remains untested.">已有完整录音时，直接算出的代码重建得更好。我们希望模型还能听完前半句，沿着原来的音色和语调顺码续写。这个目标仍待验证。</p></section>
   <section class="wrap chapter listen" id="listen" aria-labelledby="listen-title">
-    <div class="sec-line"><span class="number">02</span><span class="tag">PLAYGROUND</span><span class="rule"></span></div>
+    <div class="sec-line"><span class="number">04</span><span class="tag">PLAYGROUND</span><span class="rule"></span></div>
     <div class="section-title">
       <h2 id="listen-title" data-en="One change. Two takes.">只改一笔，听听差别。</h2>
       <button class="text-action" type="button" id="share"><svg class="icon" aria-hidden="true"><use href="#link"/></svg><span data-en="Copy this example">复制样例链接</span></button>
@@ -239,28 +271,8 @@
     </div>
     <p class="sample-note"><span id="sample-id"></span><span id="state" role="status" aria-live="polite"></span></p>
   </section>
-  <section class="wrap chapter method" id="method" aria-labelledby="method-title">
-    <div class="sec-line"><span class="number">03</span><span class="tag">SOUND STROKES</span><span class="rule"></span></div>
-    <div class="method-layout">
-      <div class="method-copy">
-        <h2 id="method-title" data-en="Two words, 11 strokes.">两个词，11 笔声音。</h2>
-        <p data-en="One stroke covers a short span of sound. Even within a single word, a vowel can give way to an unvoiced consonant. The model can describe the change with separate strokes.">每一笔记录一小段连续的声音。一个词里，有音高的元音和听不出稳定音高的辅音可以分别写成几笔。</p>
-        <p data-en="Select a stroke to hear it in context. The third stroke starts at 0.82 s and lasts 0.20 s. Its pitch field starts with 116, the mean pitch in hertz.">选中任意一笔，听听它在句子里的位置。第 3 笔从 0.82 秒开始，持续 0.20 秒。音高一栏的第一个数 116 表示平均音高，单位是赫兹。</p>
-      </div>
-      <div class="inspector">
-        <div class="ink-head"><strong lang="en">“The university.”</strong><button id="inspect-play" class="round" type="button"><svg class="icon" aria-hidden="true"><use href="#play"/></svg></button></div>
-        <div class="inspect-audio"><div id="original-strip" aria-hidden="true"></div><i id="inspect-head"></i></div>
-        <div id="strokes" role="group" aria-label="11 strokes"></div>
-        <div id="inspect-line"><span id="stroke-num"></span><span class="mono" id="stroke-t"></span></div>
-        <div id="fields"></div>
-        <p id="pitch-note"></p>
-      </div>
-    </div>
-    <div class="stroke-legend" data-en="In the parsed code, at and dur give the onset and duration in 10 ms ticks. The first numbers in pitch and vol give mean pitch in hertz and level in decibels.">解析后的代码里，at 表示起点，dur 表示时长，单位都是 10 毫秒。pitch 和 vol 的第一个数分别表示平均音高（赫兹）和电平（分贝）。</div>
-  </section>
-
   <section class="wrap chapter results" id="findings" aria-labelledby="result-title">
-    <div class="sec-line"><span class="number">04</span><span class="tag">MEASUREMENTS</span><span class="rule"></span></div>
+    <div class="sec-line"><span class="number">04b</span><span class="tag">MEASUREMENTS</span><span class="rule"></span></div>
     <h2 id="result-title" data-en="What actually changed?">改了代码，声音变了多少？</h2>
     <p class="hint" data-en="Each column is one recording. Select any measured value to hear that edit. The results below describe these two clips only.">两条录音各做六项编辑。点任意一个实测值，就能回到那一项试听。下表只反映这两条样例。</p>
     <div class="results-grid">
@@ -285,6 +297,7 @@
       </div>
     </details>
   </section>
+<section class="wrap chapter study" id="beyond"><div class="sec-line"><span class="number">05</span><span class="tag">BEYOND LOCAL EDITS</span><span class="rule"></span></div><h2 class="" data-en="One sentence, two endings.">同一句话，换一种收尾。</h2><p class="hint" data-en="We change the pitch curves of the last three voiced strokes. Listen for “one”. The pitch slopes reach +123 and −110 Hz/s. Both transcriptions retain every word.">只改长句最后三笔有声笔画的音高曲线。听最后一个词 one，句尾斜率分别变成 +123 和 −110 Hz/s。两次转写都保留了全部单词。</p><div class="studio deck" id="intonation"></div><p class="hint" data-en="Among clips with both slopes measurable, 11/14 English and 7/13 Chinese clips achieved a rise and a fall.">在双向音高都可测的样本中，英文 11/14、中文 7/13 实现了一版上扬、一版下降。</p><div class="duet experiments"><div><h3 class="" data-en="Delete a sound event">删除插入的声音事件</h3><strong class="" data-en="38 → 17 strokes">38 笔 → 17 笔</strong><p class="hint" data-en="We spliced noise into the short clip and transcribed it into strokes. Deleting 21 strokes in the known interval lowered its level by 30.7 dB. The sounds were consecutive. Overlapping sources remain untested.">在短句中间插入一段环境声，再让模型听音写码。删掉已知时间窗内的 21 笔，窗内电平降低 30.7 dB。这里的事件与人声按时间拼接，未测试重叠声源分离。</p></div><div><h3 class="" data-en="Shift voice characteristics">改变说话人特征</h3><strong class="" data-en="0.555 → 0.655">0.555 → 0.655</strong><p class="hint" data-en="We swapped the global timbre and shifted mean pitch. Target speaker similarity increased in 17 of 18 English pairs. Mean WER also rose by 13.38 percentage points.">替换全局底盘并平移平均音高。18 对英文录音中，17 对的目标说话人相似度提高。平均词错误率也增加了 13.38 个百分点。</p></div></div></section>
 </main>
 <footer>
   <div class="wrap footer-inner">

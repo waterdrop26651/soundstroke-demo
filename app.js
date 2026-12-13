@@ -177,9 +177,20 @@
     if(top<view.top||bottom>view.bottom)region.scrollTop+=top-view.top-38;
   }
   function studioActive(job) {
-    return job && job.id !== 'quick' && job.id !== 'inspect';
+    return job && job.id !== 'study' && job.id !== 'quick' && job.id !== 'inspect';
   }
   function showTransport(job) {
+    const playing=job?.id==='study' ? job.playlist[job.part] : null;
+    all('.take').forEach(button=>{
+      const on=button===playing?.button;
+      button.classList.toggle('active',on);
+      button.setAttribute('aria-pressed',String(on));
+      button.querySelector('use').setAttribute('href',on?'#stop':'#play');
+    });
+    all('.deck .pill').forEach(button=>{
+      const active=playing && button.parentNode.contains(playing.button) && job.playlist.length>1;
+      button.textContent=active?t('停止播放','Stop'):t('连续听三版','Play all three');
+    });
     const quick = job?.id === 'quick';
     const inspect = job?.id === 'inspect';
     const pair = job?.id === 'compare';
@@ -207,6 +218,10 @@
     notify(t('音频加载失败，请检查网络再试。','Audio could not be loaded. Check the connection and retry.'));
   },(job,time) => {
     const item = job.playlist[job.part];
+    if(job.id==='study'){
+      item.button.querySelector('.progress').style.left=time/item.span*100+'%';
+      return;
+    }
     if (job.id === 'quick') window.soundDrawing(item.index === 2 ? 'after' : 'before', time/item.track.duration);
     if (job.id==='inspect'){
       $('inspect-head').style.display='block';
@@ -423,6 +438,35 @@
   }
   $('exception').onclick=()=>change(1,5,true);
 
+  function deck(id,tracks,labels,interval){
+    const box=$(id);
+    box.replaceChildren();
+    const span=Math.max(...tracks.map(x=>x.duration));
+    const peak=Math.max(...tracks.map(x=>Math.max(...x.peaks)));
+    const playlist=tracks.map((track,index)=>{
+      const button=document.createElement('button');
+      button.type='button';
+      button.className='take';
+      button.setAttribute('aria-pressed','false');
+      button.innerHTML='<span class="round"><svg class="icon" aria-hidden="true"><use href="#play"/></svg></span><span>'+labels[index]+'</span><span class="wave">'+
+        waveform(track,span,peak,interval,['#656861','#106454','#c23912'][index])+
+        '<i class="progress"></i></span><time>'+track.duration.toFixed(2)+' s</time>';
+      const item={track,button,index,span,start:0,end:track.duration};
+      button.onclick=()=>room.job?.playlist[room.job.part]===item ? room.stop() : room.play('study',[item],()=>false);
+      box.append(button);
+      return item;
+    });
+    const play=document.createElement('button');
+    play.className='pill dark';
+    play.type='button';
+    play.textContent=t('连续听三版','Play all three');
+    play.onclick=()=>room.job?.playlist===playlist ? room.stop() : room.play('study',playlist,()=>false);
+    box.append(play);
+  }
+  const reveal=new IntersectionObserver(entries=>entries.forEach(entry=>{
+    if(entry.isIntersecting){entry.target.classList.add('in-view');reveal.unobserve(entry.target);}
+  }));
+  all('.measures').forEach(el=>reveal.observe(el));
   function localize(){
     document.documentElement.lang=english?'en':'zh-CN';
     document.title=t('SoundStroke · 绘声 — 把声音写成可编辑的代码','SoundStroke — Edit sound as code');
@@ -430,6 +474,11 @@
     $('language').textContent=t('EN','中文');
     $('language').setAttribute('aria-label',t('Switch to English','切换为中文'));
     renderPresets();
+    room.stop();
+    deck('rebuild',[hero.original,TAKES.reference,TAKES.prediction],
+      t(['原始录音','参考代码 · 14 笔','模型写码 · 11 笔'],['Original','Reference · 14','Prediction · 11']),null);
+    deck('intonation',[TAKES.ending,TAKES.rising,TAKES.falling],
+      t(['未编辑重建','上扬 · +123 Hz/s','下降 · −110 Hz/s'],['Unedited','Rise · +123 Hz/s','Fall · −110 Hz/s']),[3.42,3.87]);
     renderInspector();
     renderResults();
     window.localizeStory();
@@ -438,7 +487,7 @@
   }
   $('language').onclick=()=>{english=!english;localize();syncLocation();};
   localize();
-  if(['#model','#listen','#method','#findings'].includes(location.hash)){
+  if(['#model','#listen','#method','#reconstruction','#beyond','#findings'].includes(location.hash)){
     const target = $(location.hash.slice(1));
     document.fonts.ready.then(()=>target.scrollIntoView({behavior:'instant'}));
   }

@@ -19,3 +19,5 @@ SoundStroke 是一套听音写码系统。Qwen3-Omni 的 AuT 音频编码器每�
 两条录音来自 V. Panayotov、G. Chen、D. Povey 和 S. Khudanpur 的 [LibriSpeech 语料库](https://www.openslr.org/12/)（test-clean，录音编号 `1089-134691-0003` 与 `1188-133604-0014`），使用 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 许可。原声重采样至 24 kHz。SoundStroke 根据这些录音生成声音代码、重建音频和改变音高、响度或停顿后的版本。
 
 本地字体 [Instrument Serif](fonts/Instrument-Serif-OFL.txt) 与 [Manrope](fonts/Manrope-OFL.txt) 均采用 SIL Open Font License 1.1。
+
+[声音表示](https://waterdrop26651.github.io/soundstroke-demo/#method)展示逐步简化声学特征的影响。[重建对照](https://waterdrop26651.github.io/soundstroke-demo/#reconstruction)使用同次评测的原声、参考代码重建与模型重建。[进阶编辑](https://waterdrop26651.github.io/soundstroke-demo/#beyond)可以试听长句的两种句尾走向。新增音频均取自上述两条录音，重建和编辑台使用各自实验导出的波形。
